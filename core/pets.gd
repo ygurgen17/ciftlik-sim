@@ -11,8 +11,8 @@ static func is_buyable(db, pet_id: String) -> bool:
 static func free_territories(s: PlayerState, db) -> Array:
 	var taken := s.cat_homes.values()
 	var out: Array = []
-	for id in db.places:
-		if db.places[id].get("cat_territory", false) and not (id in taken):
+	for id in db.farms:
+		if db.farms[id].get("cat_territory", false) and not (id in taken):
 			out.append(id)
 	return out
 

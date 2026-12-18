@@ -6,6 +6,7 @@ var items: Dictionary = {}
 var jobs: Dictionary = {}
 var places: Dictionary = {}
 var pets: Dictionary = {}
+var farms: Dictionary = {}
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func load_all() -> void:
 	jobs = _index(_read("res://data/jobs.json"))
 	places = _index(_read("res://data/places.json"))
 	pets = _index(_read("res://data/pets.json"))
+	farms = _index(_read("res://data/farms.json"))
 
 
 func _read(path: String) -> Variant:
@@ -38,6 +40,12 @@ func _index(arr: Variant) -> Dictionary:
 		for e in arr:
 			out[str(e["id"])] = e
 	return out
+
+
+func location_name(loc: String) -> String:
+	if loc == "town":
+		return "Köy Merkezi"
+	return str(farms.get(loc, {}).get("name", loc))
 
 
 func season_name(day: int) -> String:

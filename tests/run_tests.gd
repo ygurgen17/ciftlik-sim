@@ -19,7 +19,7 @@ func _initialize() -> void:
 	db.load_all()
 	check(db.items.size() > 0 and db.jobs.size() > 0 and db.places.size() > 0, "veriler yüklendi")
 	for id in db.jobs:
-		check(db.places.has(db.jobs[id]["place"]), "iş yeri mevcut: " + id)
+		check(db.farms.has(db.jobs[id]["farm"]), "iş çiftliği mevcut: " + id)
 
 	# Yeni oyun
 	var s := PlayerState.new_game(db.economy)
@@ -38,7 +38,13 @@ func _initialize() -> void:
 	check(not Actions.start_work(s, db, "sulama")["ok"], "kabul etmeden çalışılamaz")
 	check(Actions.accept_job(s, db, "sulama")["ok"], "iş kabul")
 	check(not Actions.accept_job(s, db, "ot_bicme")["ok"], "aynı anda tek iş")
+	check(not Actions.start_work(s, db, "sulama")["ok"], "köyden çalışılamaz")
+	var m0 := s.minute
+	check(Actions.travel(s, db, "zeynep")["ok"] and s.location == "zeynep", "çiftliğe yolculuk")
+	check(s.minute == m0 + int(db.farms["zeynep"]["travel_minutes"]), "yolculuk zaman alır")
+	check(not Actions.travel(s, db, "zeynep")["ok"], "aynı yere gidilmez")
 	check(Actions.start_work(s, db, "sulama")["ok"], "çalışma başlar")
+	check(not Actions.travel(s, db, "town")["ok"], "çalışırken yolculuk yok")
 	var e0 := s.energy
 	var ev := Simulation.advance(s, db, int(db.jobs["sulama"]["minutes"]))
 	check(s.money == int(db.jobs["sulama"]["pay"]), "ücret ödendi")
@@ -57,7 +63,9 @@ func _initialize() -> void:
 	# Çalışma saati dışında
 	s.minute = 22 * 60
 	check(Actions.accept_job(s, db, "ot_bicme")["ok"], "gece iş kabul edilebilir")
+	s.location = "ali"
 	check(not Actions.start_work(s, db, "ot_bicme")["ok"], "gece çalışılamaz")
+	s.location = "town"
 	Actions.cancel_job(s)
 
 	# Uyku ve gün geçişi
@@ -105,7 +113,7 @@ func _initialize() -> void:
 	var uniq := {}
 	for h in homes:
 		uniq[h] = true
-		check(db.places[h].get("cat_territory", false), "sadece tarla sahiplenilir")
+		check(db.farms[h].get("cat_territory", false), "sadece çiftlik sahiplenilir")
 	check(uniq.size() == homes.size(), "bir tarlada tek kedi")
 	var ps2 := PlayerState.from_dict(JSON.parse_string(JSON.stringify(ps.to_dict())))
 	check(ps2.cat_homes == ps.cat_homes, "kedi yuvaları kaydedilir")

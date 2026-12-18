@@ -1,26 +1,12 @@
 [
 	{
-		"id": "tarla_hasan",
-		"name": "Hasan Amca'nın Tarlası",
-		"type": "workplace",
-		"style": "field",
-		"rect": [
-			120,
-			110,
-			520,
-			330
-		],
-		"color": "#6d4c35",
-		"cat_territory": true
-	},
-	{
 		"id": "market",
 		"name": "Köy Marketi",
 		"type": "market",
 		"style": "building",
 		"rect": [
-			760,
-			400,
+			440,
+			250,
 			280,
 			210
 		],
@@ -34,8 +20,8 @@
 		"type": "lodging",
 		"style": "building",
 		"rect": [
-			1340,
-			390,
+			1060,
+			240,
 			310,
 			220
 		],
@@ -44,28 +30,13 @@
 		"sprite": "res://assets/buildings/pansiyon.png"
 	},
 	{
-		"id": "cayir_ali",
-		"name": "Ali'nin Çayırı",
-		"type": "workplace",
-		"style": "meadow",
-		"rect": [
-			1760,
-			90,
-			540,
-			360
-		],
-		"color": "#9ccc65",
-		"ground_sprite": "res://assets/nature/cayir.png",
-		"cat_territory": true
-	},
-	{
 		"id": "is_panosu",
 		"name": "İş Panosu",
 		"type": "job_board",
 		"style": "sign",
 		"rect": [
-			1290,
-			800,
+			990,
+			640,
 			170,
 			90
 		],
@@ -78,8 +49,8 @@
 		"type": "soup_kitchen",
 		"style": "building",
 		"rect": [
-			780,
-			860,
+			460,
+			700,
 			250,
 			190
 		],
@@ -88,72 +59,29 @@
 		"sprite": "res://assets/buildings/asevi.png"
 	},
 	{
-		"id": "bahce_zeynep",
-		"name": "Zeynep'in Bahçesi",
-		"type": "workplace",
-		"style": "field",
-		"rect": [
-			120,
-			880,
-			470,
-			290
-		],
-		"color": "#6d4c35",
-		"cat_territory": true
-	},
-	{
-		"id": "ahir_ayse",
-		"name": "Ayşe Teyze'nin Ahırı",
-		"type": "workplace",
-		"style": "barn",
-		"rect": [
-			680,
-			1200,
-			340,
-			210
-		],
-		"color": "#b71c1c",
-		"roof": "#5d4037"
-	},
-	{
 		"id": "bank",
 		"name": "Park Bankı",
 		"type": "bench",
 		"style": "bench",
 		"rect": [
-			1340,
-			1000,
+			1180,
+			860,
 			170,
 			70
 		],
 		"color": "#8d6e63"
 	},
 	{
-		"id": "meyve_bahcesi",
-		"name": "Meyve Bahçesi",
-		"type": "workplace",
-		"style": "orchard",
+		"id": "tabela",
+		"name": "Çiftlik Yolu",
+		"type": "travel",
+		"style": "signpost",
 		"rect": [
-			1760,
-			830,
-			540,
-			320
+			1650,
+			470,
+			80,
+			60
 		],
-		"color": "#7cb342",
-		"cat_territory": true
-	},
-	{
-		"id": "sera",
-		"name": "Sera",
-		"type": "workplace",
-		"style": "greenhouse",
-		"rect": [
-			1780,
-			1210,
-			400,
-			210
-		],
-		"color": "#b2ebf2",
-		"sprite": "res://assets/buildings/sera.png"
+		"color": "#8d6e63"
 	}
 ]

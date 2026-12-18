@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Yatay (landscape) arayüz: üst bilgi şeridi, sol alt menü, sağ alt eylem butonu, paneller.
 
 signal action_pressed
+signal travel_requested(dest: String)
 
 const SIDE_MARGIN := 44 ## Çentik/kamera deliği için yan boşluk
 
@@ -155,6 +156,7 @@ func _build_bottom() -> void:
 	left.add_theme_constant_override("separation", 12)
 	root.add_child(left)
 	left.add_child(_colored_button("Çanta", open_bag, Color("#6d4c41")))
+	left.add_child(_colored_button("Harita", open_map, Color("#2e7d32")))
 	left.add_child(_colored_button("Menü", open_menu, Color("#455a64")))
 
 	action_button = Button.new()
@@ -265,12 +267,16 @@ func refresh() -> void:
 	energy_val.text = "%d" % roundi(s.energy)
 	hunger_bar.modulate = Color(1, 0.5, 0.5) if s.hunger < 20 else Color.WHITE
 	energy_bar.modulate = Color(1, 0.5, 0.5) if s.energy < 20 else Color.WHITE
+	var here := Database.location_name(s.location)
 	if s.active_job != "":
 		var job: Dictionary = Database.jobs[s.active_job]
-		var place: Dictionary = Database.places[job["place"]]
-		job_label.text = "İş: %s → %s (sarı oku takip et)" % [job["name"], place["name"]]
+		var farm_id := str(job["farm"])
+		if s.location == farm_id:
+			job_label.text = "%s  ·  İş: %s (sarı alana git, Çalış'a bas)" % [here, job["name"]]
+		else:
+			job_label.text = "%s  ·  İş: %s → Harita'dan %s" % [here, job["name"], Database.location_name(farm_id)]
 	else:
-		job_label.text = "Aktif iş yok · İş Panosu'na git"
+		job_label.text = "%s  ·  Aktif iş yok, İş Panosu'na bak" % here
 	work_overlay.visible = s.is_working()
 	if s.is_working():
 		var job2: Dictionary = Database.jobs[s.work["job_id"]]
@@ -377,10 +383,9 @@ func open_jobs() -> void:
 	var c := open_modal("İş Panosu  ·  Her iş günde bir kez", open_jobs)
 	for id in Database.jobs:
 		var job: Dictionary = Database.jobs[id]
-		var place: Dictionary = Database.places[job["place"]]
 		var card := _card(c)
 		card.add_child(_label(str(job["name"]), 27, Color.WHITE))
-		card.add_child(_label(str(place["name"]), 20, Color("#b0bec5")))
+		card.add_child(_label(Database.location_name(job["farm"]), 20, Color("#b0bec5")))
 		card.add_child(_label("%d TL  ·  %s  ·  Enerji %d  ·  %02d-%02d" % [
 			int(job["pay"]), _duration(int(job["minutes"])), int(job["energy"]),
 			int(job["start_hour"]), int(job["end_hour"])], 20, Color("#c5e1a5")))
@@ -399,6 +404,38 @@ func open_jobs() -> void:
 		else:
 			b.text = "Kabul et"
 			b.pressed.connect(func(): _do(Actions.accept_job(GameState.player, Database, id)))
+		card.add_child(b)
+
+
+func open_map() -> void:
+	var s := GameState.player
+	var c := open_modal("Harita  ·  Şu an: %s" % Database.location_name(s.location), open_map)
+	var dests: Array = ["town"]
+	dests.append_array(Database.farms.keys())
+	for id in dests:
+		var card := _card(c)
+		var title := Database.location_name(id)
+		var info := "Pazar, iş ilanları, konaklama" if id == "town" else "Sahibi: %s" % Database.farms[id]["owner"]
+		var job_here: bool = s.active_job != "" and str(Database.jobs[s.active_job]["farm"]) == id
+		var cat_here := ""
+		for cat in s.cat_homes:
+			if s.cat_homes[cat] == id:
+				cat_here = "  ·  %s burada yaşıyor" % Database.pets[cat]["name"]
+		card.add_child(_label(title, 26, Color("#fff59d") if job_here else Color.WHITE))
+		card.add_child(_label(info + cat_here, 19, Color("#b0bec5")))
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 58)
+		if id == s.location:
+			b.text = "Buradasın"
+			b.disabled = true
+		else:
+			var mins := Actions.travel_minutes(Database, s.location, id)
+			b.text = ("Git (%d dk)" % mins) + ("  ·  İŞİN BURADA" if job_here else "")
+			if job_here:
+				b.add_theme_stylebox_override("normal", UiTheme.button_box(Color("#fb8c00")))
+			b.pressed.connect(func():
+				close_modal()
+				travel_requested.emit(id))
 		card.add_child(b)
 
 
@@ -462,7 +499,7 @@ func open_menu() -> void:
 	ng.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ng.add_theme_stylebox_override("normal", UiTheme.button_box(Color("#c62828")))
 	row.add_child(ng)
-	c.add_child(_label("Nasıl oynanır:\n• Haritaya dokun, karakter oraya yürür.\n• İş Panosu'ndan iş al, sarı oku takip et, iş yerinde Çalış'a bas.\n• Tokluk düşerse enerji hızlı biter: marketten yiyecek al ya da Aşevi'ne git.\n• Gece pansiyonda (40 TL) ya da bankta (ücretsiz) uyu.", 22, Color("#cfd8dc")))
+	c.add_child(_label("Nasıl oynanır:\n• Haritaya dokun, karakter oraya yürür.\n• İş Panosu'ndan iş al, Harita'dan o çiftliğe git, sarı alanda Çalış'a bas.\n• Tokluk düşerse enerji hızlı biter: marketten yiyecek al ya da Aşevi'ne git.\n• Gece pansiyonda (40 TL) ya da bankta (ücretsiz) uyu.", 22, Color("#cfd8dc")))
 
 
 func show_update(version: String, url: String, notes: String) -> void:

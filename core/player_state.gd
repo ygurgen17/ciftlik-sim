@@ -17,6 +17,7 @@ var jobs_done_today: Array = []
 var soup_used_day: int = 0
 var pos: Vector2 = Vector2(700, 1000)
 var total_earned: int = 0
+var location: String = "town" ## "town" veya çiftlik id
 var cat_homes: Dictionary = {} ## kedi_id -> sahiplendiği yer id
 
 
@@ -78,6 +79,7 @@ func to_dict() -> Dictionary:
 		"pos": [pos.x, pos.y],
 		"total_earned": total_earned,
 		"cat_homes": cat_homes.duplicate(),
+		"location": location,
 	}
 
 
@@ -107,6 +109,7 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	var p: Array = d.get("pos", [700, 1000])
 	s.pos = Vector2(float(p[0]), float(p[1]))
 	s.total_earned = int(d.get("total_earned", 0))
+	s.location = str(d.get("location", "town"))
 	var ch: Dictionary = d.get("cat_homes", {})
 	for k in ch:
 		s.cat_homes[str(k)] = str(ch[k])

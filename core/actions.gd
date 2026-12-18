@@ -49,8 +49,7 @@ static func accept_job(s: PlayerState, db, job_id: String) -> Dictionary:
 	if job_id in s.jobs_done_today:
 		return _err("Bu iş bugün yapıldı. Yarın tekrar gel.")
 	s.active_job = job_id
-	var place: Dictionary = db.places.get(job["place"], {})
-	return _ok("İş kabul edildi. %s konumuna git." % place.get("name", "?"))
+	return _ok("İş kabul edildi. Harita'dan %s yerine git." % db.location_name(job["farm"]))
 
 
 static func cancel_job(s: PlayerState) -> Dictionary:
@@ -78,6 +77,8 @@ static func start_work(s: PlayerState, db, job_id: String) -> Dictionary:
 		return _err("Zaten çalışıyorsun.")
 	if s.active_job != job_id:
 		return _err("Bu işi önce İş Panosu'ndan kabul et.")
+	if s.location != str(job["farm"]):
+		return _err("Bu iş %s yerinde yapılır." % db.location_name(job["farm"]))
 	var h := s.hour()
 	if h < int(job["start_hour"]) or h >= int(job["end_hour"]):
 		return _err("Çalışma saatleri: %02d:00 - %02d:00" % [int(job["start_hour"]), int(job["end_hour"])])
@@ -109,6 +110,29 @@ static func sleep(s: PlayerState, db, paid: bool) -> Dictionary:
 	s.energy = maxf(s.energy, target)
 	var msg := "Pansiyonda iyi uyudun." if paid else "Bankta uyudun, pek dinlenemedin."
 	return _ok(msg, events)
+
+
+## Yolculuk süresi (dakika): köy merkezi üzerinden
+static func travel_minutes(db, from: String, to: String) -> int:
+	var m := 0
+	for loc in [from, to]:
+		if loc != "town":
+			m += int(db.farms.get(loc, {}).get("travel_minutes", 20))
+	return m
+
+
+static func travel(s: PlayerState, db, dest: String) -> Dictionary:
+	if s.is_working():
+		return _err("Çalışırken yolculuk yapamazsın.")
+	if dest == s.location:
+		return _err("Zaten buradasın.")
+	if dest != "town" and not db.farms.has(dest):
+		return _err("Böyle bir yer yok.")
+	var minutes := travel_minutes(db, s.location, dest)
+	var events := Simulation.advance(s, db, minutes, false)
+	s.location = dest
+	s.pos = Vector2(-1, -1) ## Harita giriş noktasını kullanır
+	return _ok("%s yerine vardın (%d dk yol)." % [db.location_name(dest), minutes], events)
 
 
 static func soup_kitchen(s: PlayerState, db) -> Dictionary:

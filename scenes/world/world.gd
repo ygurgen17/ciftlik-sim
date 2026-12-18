@@ -5,8 +5,8 @@ extends Node2D
 signal tapped(world_pos: Vector2)
 
 const SOLID_STYLES := ["building", "barn", "greenhouse"]
-const ROADS := [Rect2(1150, 0, 100, 1500), Rect2(0, 690, 2400, 90), Rect2(0, 1100, 1150, 70)]
-const POND := Rect2(1560, 1180, 170, 150)
+const ROADS := [Rect2(850, 0, 100, 1100), Rect2(0, 520, 1800, 80)]
+const POND := Rect2(1380, 820, 170, 150)
 
 var map_size := Vector2(2400, 1500)
 var solids: Array[Rect2] = []
@@ -78,6 +78,15 @@ func place_at(pos: Vector2) -> Dictionary:
 	return {}
 
 
+func in_bounds(p: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, map_size).grow(-30).has_point(p)
+
+
+func spawn_position() -> Vector2:
+	var sp: Array = Database.economy.get("start_position", [935, 660])
+	return Vector2(float(sp[0]), float(sp[1]))
+
+
 func is_blocked(pos: Vector2) -> bool:
 	for r in solids:
 		if r.has_point(pos):
@@ -116,7 +125,7 @@ func _generate_decor() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var tries := 0
-	while _trees.size() < 70 and tries < 3000:
+	while _trees.size() < 45 and tries < 3000:
 		tries += 1
 		var p := Vector2(rng.randf_range(20, map_size.x - 20), rng.randf_range(20, map_size.y - 20))
 		if _free_spot(p, 40):
@@ -230,6 +239,8 @@ func _build_objects() -> void:
 	# Hayvanlar
 	var Animal := load("res://scenes/world/animal.gd")
 	for id in Database.pets:
+		if GameState.player and GameState.player.cat_homes.has(id):
+			continue
 		var a: Node2D = Animal.new()
 		a.pet_id = id
 		a.data = Database.pets[id]
@@ -244,15 +255,12 @@ func _build_objects() -> void:
 
 
 func apply_cat_homes() -> void:
+	# Çiftlik sahiplenen kedi köyden ayrılır
 	var homes: Dictionary = GameState.player.cat_homes if GameState.player else {}
-	for id in animals:
-		var a: Node2D = animals[id]
-		if homes.has(id) and Database.places.has(homes[id]):
-			var r := place_rect(Database.places[homes[id]])
-			if a.territory != r:
-				a.set_territory(r)
-		elif a.territory.has_area():
-			a.territory = Rect2()
+	for id in animals.keys():
+		if homes.has(id):
+			animals[id].queue_free()
+			animals.erase(id)
 
 
 func _fence(r: Rect2, gap_side: String) -> void:
@@ -348,6 +356,14 @@ func _draw_place(p: Dictionary) -> void:
 			for k in 4:
 				draw_rect(Rect2(r.position.x + 14 + k * 38, r.position.y + 10 + (k % 2) * 6, 28, 36), Color("#fffde7"))
 				draw_circle(Vector2(r.position.x + 28 + k * 38, r.position.y + 13 + (k % 2) * 6), 3, Color("#e53935"))
+		"signpost":
+			draw_rect(Rect2(r.get_center().x - 6, r.position.y - 30, 12, 90), Color("#5d4037"))
+			var bx := r.get_center().x - 10
+			var arrow := PackedVector2Array([Vector2(bx, r.position.y - 26), Vector2(bx + 110, r.position.y - 26),
+				Vector2(bx + 136, r.position.y - 6), Vector2(bx + 110, r.position.y + 14), Vector2(bx, r.position.y + 14)])
+			draw_colored_polygon(arrow, Color("#a1887f"))
+			draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color("#4e342e"), 3)
+			draw_string(ThemeDB.fallback_font, Vector2(bx + 10, r.position.y), "Çiftlikler", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 		"bench":
 			draw_rect(Rect2(r.position.x + 6, r.position.y + 54, r.size.x, 10), Color(0, 0, 0, 0.2))
 			for k in 3:
@@ -423,15 +439,13 @@ func _draw_label(p: Dictionary) -> void:
 # ---------- Vurgu (aktif iş) ----------
 
 func _draw_highlight() -> void:
+	# Aktif iş varsa: çiftlik yolu tabelasını göster
 	var s := GameState.player
-	if s == null or s.active_job == "":
+	if s == null or s.active_job == "" or not Database.places.has("tabela"):
 		return
-	var job: Dictionary = Database.jobs.get(s.active_job, {})
-	if job.is_empty():
-		return
-	var r := place_rect(Database.places[job["place"]])
+	var r := place_rect(Database.places["tabela"])
 	var a := 0.55 + 0.45 * sin(_time * 4.0)
-	_highlight.draw_rect(r.grow(16), Color(1, 0.92, 0.23, a), false, 8)
+	_highlight.draw_rect(r.grow(30), Color(1, 0.92, 0.23, a), false, 8)
 	var d := r.get_center() - player_pos
 	if d.length() > 260:
 		var dir := d.normalized()

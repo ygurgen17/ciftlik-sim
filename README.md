@@ -33,6 +33,11 @@ Her `main` push'unda GitHub Actions testleri çalıştırır, APK derler ve `v0.
 - [ ] Güvenlik ve hırsızlık
 - [ ] Multiplayer (Nakama)
 
+## Harita yapısı
+- **Köy Merkezi:** market, pansiyon, aşevi, iş panosu, park. Üstten görünüm (izometriğe geçecek).
+- **Çiftlikler:** her biri ayrı, FarmVille tarzı izometrik harita (`data/farms.json`, `scenes/world/farm_map.gd`).
+- Geçiş: Harita butonu veya köydeki "Çiftlikler" tabelası. Yolculuk oyun içi zaman alır.
+
 ## Tasarım kuralları
 - Kediler satın alınamaz. Bazı günler sahipsiz bir kedi kendiliğinden bir tarlayı sahiplenir (tarla başına bir kedi).
 - Kediler bazen köpekleri kovalar; sahiplendiği tarlaya giren köpeği hemen kovalar.

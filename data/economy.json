@@ -23,12 +23,12 @@
 	"bench_energy": 60,
 	"soup_kitchen_hunger": 35,
 	"map_size": [
-		2400,
-		1500
+		1800,
+		1100
 	],
 	"start_position": [
-		1240,
-		845
+		935,
+		660
 	],
 	"cat_adopt_chance_per_day": 0.5
 }

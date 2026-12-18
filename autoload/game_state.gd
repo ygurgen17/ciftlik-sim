@@ -45,8 +45,7 @@ func _cat_adoptions() -> void:
 	_rng.randomize()
 	for a in Pets.daily_adoptions(player, Database, _rng):
 		var cat: Dictionary = Database.pets[a["cat"]]
-		var place: Dictionary = Database.places[a["place"]]
-		EventBus.notify.emit("%s, %s yerini sahiplendi!" % [cat["name"], place["name"]], true)
+		EventBus.notify.emit("%s, %s yerini sahiplendi!" % [cat["name"], Database.location_name(a["place"])], true)
 		EventBus.cat_adopted.emit(a["cat"], a["place"])
 
 

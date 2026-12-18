@@ -74,7 +74,7 @@ func _random_target() -> Vector2:
 			p = Vector2(_rng.randf_range(r.position.x, r.end.x), _rng.randf_range(r.position.y, r.end.y))
 		else:
 			p = _home + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(40, 240)
-		if world == null or (not world.is_blocked(p) and Rect2(Vector2.ZERO, world.map_size).grow(-30).has_point(p)):
+		if world == null or (not world.is_blocked(p) and world.in_bounds(p)):
 			return p
 	return _home
 
@@ -161,7 +161,7 @@ func _move_toward(goal: Vector2, spd: float, delta: float) -> bool:
 		_animate(false, delta)
 		return true
 	var next := position + step
-	if world != null and (world.is_blocked(next) or not Rect2(Vector2.ZERO, world.map_size).has_point(next)):
+	if world != null and (world.is_blocked(next) or not world.in_bounds(next)):
 		if not world.is_blocked(position + Vector2(step.x, 0)):
 			next = position + Vector2(step.x, 0)
 		elif not world.is_blocked(position + Vector2(0, step.y)):
