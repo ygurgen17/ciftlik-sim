@@ -11,12 +11,23 @@
 	"hungry_threshold": 20,
 	"hungry_work_energy_multiplier": 1.5,
 	"days_per_season": 10,
-	"seasons": ["İlkbahar", "Yaz", "Sonbahar", "Kış"],
+	"seasons": [
+		"İlkbahar",
+		"Yaz",
+		"Sonbahar",
+		"Kış"
+	],
 	"sleep_minutes": 480,
 	"lodging_price": 40,
 	"lodging_energy": 100,
 	"bench_energy": 60,
 	"soup_kitchen_hunger": 35,
-	"map_size": [1400, 2100],
-	"start_position": [700, 980]
+	"map_size": [
+		2400,
+		1500
+	],
+	"start_position": [
+		1200,
+		850
+	]
 }

@@ -1,13 +1,149 @@
 [
-	{"id": "tarla_hasan", "name": "Hasan Amca'nın Tarlası", "type": "workplace", "style": "field", "rect": [120, 140, 440, 320], "color": "#8d6e63"},
-	{"id": "cayir_ali", "name": "Ali'nin Çayırı", "type": "workplace", "style": "meadow", "rect": [760, 140, 500, 320], "color": "#9ccc65"},
-	{"id": "market", "name": "Köy Marketi", "type": "market", "style": "building", "rect": [180, 640, 260, 180], "color": "#ef5350"},
-	{"id": "pansiyon", "name": "Köy Pansiyonu", "type": "lodging", "style": "building", "rect": [920, 640, 280, 180], "color": "#5c6bc0"},
-	{"id": "is_panosu", "name": "İş Panosu", "type": "job_board", "style": "sign", "rect": [610, 860, 180, 90], "color": "#a1887f"},
-	{"id": "asevi", "name": "Aşevi", "type": "soup_kitchen", "style": "building", "rect": [180, 1140, 240, 160], "color": "#ffa726"},
-	{"id": "bank", "name": "Park Bankı", "type": "bench", "style": "bench", "rect": [960, 1180, 160, 70], "color": "#6d4c41"},
-	{"id": "bahce_zeynep", "name": "Zeynep'in Bahçesi", "type": "workplace", "style": "field", "rect": [120, 1460, 380, 260], "color": "#795548"},
-	{"id": "meyve_bahcesi", "name": "Meyve Bahçesi", "type": "workplace", "style": "orchard", "rect": [820, 1440, 440, 300], "color": "#7cb342"},
-	{"id": "ahir_ayse", "name": "Ayşe Teyze'nin Ahırı", "type": "workplace", "style": "barn", "rect": [160, 1840, 320, 180], "color": "#b71c1c"},
-	{"id": "sera", "name": "Sera", "type": "workplace", "style": "greenhouse", "rect": [880, 1840, 340, 190], "color": "#b2ebf2"}
+	{
+		"id": "tarla_hasan",
+		"name": "Hasan Amca'nın Tarlası",
+		"type": "workplace",
+		"style": "field",
+		"rect": [
+			120,
+			110,
+			520,
+			330
+		],
+		"color": "#6d4c35"
+	},
+	{
+		"id": "market",
+		"name": "Köy Marketi",
+		"type": "market",
+		"style": "building",
+		"rect": [
+			760,
+			400,
+			280,
+			210
+		],
+		"color": "#e8d5b0",
+		"roof": "#c62828"
+	},
+	{
+		"id": "pansiyon",
+		"name": "Köy Pansiyonu",
+		"type": "lodging",
+		"style": "building",
+		"rect": [
+			1340,
+			390,
+			310,
+			220
+		],
+		"color": "#f3e5c8",
+		"roof": "#3949ab"
+	},
+	{
+		"id": "cayir_ali",
+		"name": "Ali'nin Çayırı",
+		"type": "workplace",
+		"style": "meadow",
+		"rect": [
+			1760,
+			90,
+			540,
+			360
+		],
+		"color": "#9ccc65"
+	},
+	{
+		"id": "is_panosu",
+		"name": "İş Panosu",
+		"type": "job_board",
+		"style": "sign",
+		"rect": [
+			1290,
+			800,
+			170,
+			90
+		],
+		"color": "#8d6e63"
+	},
+	{
+		"id": "asevi",
+		"name": "Aşevi",
+		"type": "soup_kitchen",
+		"style": "building",
+		"rect": [
+			780,
+			860,
+			250,
+			190
+		],
+		"color": "#ffe0b2",
+		"roof": "#ef6c00"
+	},
+	{
+		"id": "bahce_zeynep",
+		"name": "Zeynep'in Bahçesi",
+		"type": "workplace",
+		"style": "field",
+		"rect": [
+			120,
+			880,
+			470,
+			290
+		],
+		"color": "#6d4c35"
+	},
+	{
+		"id": "ahir_ayse",
+		"name": "Ayşe Teyze'nin Ahırı",
+		"type": "workplace",
+		"style": "barn",
+		"rect": [
+			680,
+			1200,
+			340,
+			210
+		],
+		"color": "#b71c1c",
+		"roof": "#5d4037"
+	},
+	{
+		"id": "bank",
+		"name": "Park Bankı",
+		"type": "bench",
+		"style": "bench",
+		"rect": [
+			1340,
+			1000,
+			170,
+			70
+		],
+		"color": "#8d6e63"
+	},
+	{
+		"id": "meyve_bahcesi",
+		"name": "Meyve Bahçesi",
+		"type": "workplace",
+		"style": "orchard",
+		"rect": [
+			1760,
+			830,
+			540,
+			320
+		],
+		"color": "#7cb342"
+	},
+	{
+		"id": "sera",
+		"name": "Sera",
+		"type": "workplace",
+		"style": "greenhouse",
+		"rect": [
+			1780,
+			1210,
+			400,
+			210
+		],
+		"color": "#b2ebf2"
+	}
 ]

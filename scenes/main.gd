@@ -19,15 +19,15 @@ func _ready() -> void:
 
 	player = Player.new()
 	player.bounds = Rect2(Vector2.ZERO, world.map_size)
-	player.position = GameState.player.pos
+	player.position = _safe_pos(GameState.player.pos)
+	player.world = world
 	add_child(player)
 
 	camera = Camera2D.new()
 	camera.limit_left = 0
-	camera.limit_top = -260
+	camera.limit_top = -140
 	camera.limit_right = int(world.map_size.x)
-	camera.limit_bottom = int(world.map_size.y) + 220
-	camera.zoom = Vector2(0.85, 0.85)
+	camera.limit_bottom = int(world.map_size.y) + 120
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 	player.add_child(camera)
@@ -47,6 +47,14 @@ func _ready() -> void:
 	_update_action()
 
 
+## Eski kayıtlardaki konum yeni haritada geçersizse başlangıca al
+func _safe_pos(p: Vector2) -> Vector2:
+	if not Rect2(Vector2.ZERO, world.map_size).has_point(p) or world.is_blocked(p):
+		var sp: Array = Database.economy.get("start_position", [1200, 850])
+		return Vector2(float(sp[0]), float(sp[1]))
+	return p
+
+
 func _on_tap(p: Vector2) -> void:
 	if GameState.player.is_working():
 		return
@@ -55,12 +63,13 @@ func _on_tap(p: Vector2) -> void:
 
 func _on_reset() -> void:
 	if player:
-		player.position = GameState.player.pos
+		player.position = _safe_pos(GameState.player.pos)
 		player.stop()
 		camera.reset_smoothing()
 
 
 func _process(_delta: float) -> void:
+	world.player_pos = player.position
 	var place: Dictionary = world.place_at(player.position)
 	if place.get("id", "") != current_place.get("id", ""):
 		current_place = place
