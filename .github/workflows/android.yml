@@ -30,7 +30,10 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 ve ANDROID_KEYSTORE_PASSWORD secret'ları eksik (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KS_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -alias ciftlik > /dev/null \
+            || { echo "::error::Keystore veya şifre hatalı."; exit 1; }
+          echo "İmza anahtarı doğrulandı."
 
       - uses: actions/setup-java@v4
         with:
