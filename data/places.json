@@ -1,0 +1,13 @@
+[
+	{"id": "tarla_hasan", "name": "Hasan Amca'nın Tarlası", "type": "workplace", "style": "field", "rect": [120, 140, 440, 320], "color": "#8d6e63"},
+	{"id": "cayir_ali", "name": "Ali'nin Çayırı", "type": "workplace", "style": "meadow", "rect": [760, 140, 500, 320], "color": "#9ccc65"},
+	{"id": "market", "name": "Köy Marketi", "type": "market", "style": "building", "rect": [180, 640, 260, 180], "color": "#ef5350"},
+	{"id": "pansiyon", "name": "Köy Pansiyonu", "type": "lodging", "style": "building", "rect": [920, 640, 280, 180], "color": "#5c6bc0"},
+	{"id": "is_panosu", "name": "İş Panosu", "type": "job_board", "style": "sign", "rect": [610, 860, 180, 90], "color": "#a1887f"},
+	{"id": "asevi", "name": "Aşevi", "type": "soup_kitchen", "style": "building", "rect": [180, 1140, 240, 160], "color": "#ffa726"},
+	{"id": "bank", "name": "Park Bankı", "type": "bench", "style": "bench", "rect": [960, 1180, 160, 70], "color": "#6d4c41"},
+	{"id": "bahce_zeynep", "name": "Zeynep'in Bahçesi", "type": "workplace", "style": "field", "rect": [120, 1460, 380, 260], "color": "#795548"},
+	{"id": "meyve_bahcesi", "name": "Meyve Bahçesi", "type": "workplace", "style": "orchard", "rect": [820, 1440, 440, 300], "color": "#7cb342"},
+	{"id": "ahir_ayse", "name": "Ayşe Teyze'nin Ahırı", "type": "workplace", "style": "barn", "rect": [160, 1840, 320, 180], "color": "#b71c1c"},
+	{"id": "sera", "name": "Sera", "type": "workplace", "style": "greenhouse", "rect": [880, 1840, 340, 190], "color": "#b2ebf2"}
+]

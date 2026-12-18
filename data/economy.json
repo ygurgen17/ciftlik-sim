@@ -1,0 +1,22 @@
+{
+	"start_money": 0,
+	"start_hunger": 80,
+	"start_energy": 100,
+	"start_hour": 7,
+	"real_seconds_per_game_minute": 0.5,
+	"work_time_multiplier": 30,
+	"hunger_per_hour": 3.5,
+	"energy_per_hour_awake": 1.0,
+	"starving_energy_penalty_per_hour": 4.0,
+	"hungry_threshold": 20,
+	"hungry_work_energy_multiplier": 1.5,
+	"days_per_season": 10,
+	"seasons": ["İlkbahar", "Yaz", "Sonbahar", "Kış"],
+	"sleep_minutes": 480,
+	"lodging_price": 40,
+	"lodging_energy": 100,
+	"bench_energy": 60,
+	"soup_kitchen_hunger": 35,
+	"map_size": [1400, 2100],
+	"start_position": [700, 980]
+}

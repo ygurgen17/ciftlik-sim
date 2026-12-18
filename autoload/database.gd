@@ -1,0 +1,43 @@
+extends Node
+## Oyun verileri (data/*.json). Denge ayarları koddan değil buradan yapılır.
+
+var economy: Dictionary = {}
+var items: Dictionary = {}
+var jobs: Dictionary = {}
+var places: Dictionary = {}
+
+
+func _ready() -> void:
+	load_all()
+
+
+func load_all() -> void:
+	economy = _read("res://data/economy.json")
+	items = _index(_read("res://data/items.json"))
+	jobs = _index(_read("res://data/jobs.json"))
+	places = _index(_read("res://data/places.json"))
+
+
+func _read(path: String) -> Variant:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("Veri dosyası açılamadı: " + path)
+		return {}
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if data == null:
+		push_error("JSON hatası: " + path)
+		return {}
+	return data
+
+
+func _index(arr: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if arr is Array:
+		for e in arr:
+			out[str(e["id"])] = e
+	return out
+
+
+func season_name(day: int) -> String:
+	var seasons: Array = economy.get("seasons", ["İlkbahar", "Yaz", "Sonbahar", "Kış"])
+	return str(seasons[Simulation.season_index(day, int(economy.get("days_per_season", 10)))])

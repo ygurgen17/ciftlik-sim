@@ -1,0 +1,8 @@
+[
+	{"id": "sulama", "name": "Sulama", "place": "bahce_zeynep", "pay": 60, "minutes": 60, "energy": 8, "start_hour": 6, "end_hour": 20},
+	{"id": "ot_bicme", "name": "Ot biçme", "place": "cayir_ali", "pay": 90, "minutes": 120, "energy": 18, "start_hour": 6, "end_hour": 19},
+	{"id": "sera_isi", "name": "Sera işleri", "place": "sera", "pay": 100, "minutes": 150, "energy": 15, "start_hour": 7, "end_hour": 19},
+	{"id": "ahir_temizligi", "name": "Ahır temizliği", "place": "ahir_ayse", "pay": 110, "minutes": 150, "energy": 22, "start_hour": 6, "end_hour": 18},
+	{"id": "tarla_temizleme", "name": "Tarla temizleme", "place": "tarla_hasan", "pay": 120, "minutes": 180, "energy": 25, "start_hour": 6, "end_hour": 17},
+	{"id": "meyve_toplama", "name": "Meyve toplama", "place": "meyve_bahcesi", "pay": 150, "minutes": 240, "energy": 30, "start_hour": 6, "end_hour": 16}
+]
