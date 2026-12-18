@@ -30,7 +30,10 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 ve ANDROID_KEYSTORE_PASSWORD secret'ları eksik (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          printf '%s' "$KS_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          CLEAN=$(printf '%s' "$KS_B64" | tr -d ' \r\n\t')
+          echo "Anahtar uzunluğu: ${#CLEAN} (beklenen 3512), şifre uzunluğu: ${#KS_PASS} (beklenen 24)"
+          printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/release.keystore" 2>/dev/null \
+            || { echo "::error::ANDROID_KEYSTORE_BASE64 eksik/bozuk kopyalanmış (uzunluk ${#CLEAN}, olması gereken 3512)."; exit 1; }
           keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -alias ciftlik > /dev/null \
             || { echo "::error::Keystore veya şifre hatalı."; exit 1; }
           echo "İmza anahtarı doğrulandı."
