@@ -38,6 +38,18 @@ func advance(minutes: int) -> void:
 	EventBus.state_changed.emit()
 
 
+var _rng := RandomNumberGenerator.new()
+
+
+func _cat_adoptions() -> void:
+	_rng.randomize()
+	for a in Pets.daily_adoptions(player, Database, _rng):
+		var cat: Dictionary = Database.pets[a["cat"]]
+		var place: Dictionary = Database.places[a["place"]]
+		EventBus.notify.emit("%s, %s yerini sahiplendi!" % [cat["name"], place["name"]], true)
+		EventBus.cat_adopted.emit(a["cat"], a["place"])
+
+
 func _handle_events(events: Array) -> void:
 	var save := false
 	for e in events:
@@ -49,6 +61,7 @@ func _handle_events(events: Array) -> void:
 				save = true
 			"day":
 				EventBus.notify.emit("Yeni gün: Gün %d" % e["day"], true)
+				_cat_adoptions()
 				EventBus.day_passed.emit(e["day"])
 				save = true
 			"hour":

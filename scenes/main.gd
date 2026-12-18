@@ -21,7 +21,7 @@ func _ready() -> void:
 	player.bounds = Rect2(Vector2.ZERO, world.map_size)
 	player.position = _safe_pos(GameState.player.pos)
 	player.world = world
-	add_child(player)
+	world.objects.add_child(player)
 
 	camera = Camera2D.new()
 	camera.limit_left = 0

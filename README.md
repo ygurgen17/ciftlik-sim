@@ -32,3 +32,8 @@ Her `main` push'unda GitHub Actions testleri çalıştırır, APK derler ve `v0.
 - [ ] Deniz serası ve liman
 - [ ] Güvenlik ve hırsızlık
 - [ ] Multiplayer (Nakama)
+
+## Tasarım kuralları
+- Kediler satın alınamaz. Bazı günler sahipsiz bir kedi kendiliğinden bir tarlayı sahiplenir (tarla başına bir kedi).
+- Kediler bazen köpekleri kovalar; sahiplendiği tarlaya giren köpeği hemen kovalar.
+- Köpekler ileride satın alınabilecek (bekçi köpeği / güvenlik sistemi).

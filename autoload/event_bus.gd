@@ -6,3 +6,4 @@ signal state_reset
 signal notify(text: String, ok: bool)
 signal day_passed(day: int)
 signal job_finished(job_id: String, pay: int)
+signal cat_adopted(cat_id: String, place_id: String)

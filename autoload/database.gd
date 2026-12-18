@@ -5,6 +5,7 @@ var economy: Dictionary = {}
 var items: Dictionary = {}
 var jobs: Dictionary = {}
 var places: Dictionary = {}
+var pets: Dictionary = {}
 
 
 func _ready() -> void:
@@ -16,6 +17,7 @@ func load_all() -> void:
 	items = _index(_read("res://data/items.json"))
 	jobs = _index(_read("res://data/jobs.json"))
 	places = _index(_read("res://data/places.json"))
+	pets = _index(_read("res://data/pets.json"))
 
 
 func _read(path: String) -> Variant:

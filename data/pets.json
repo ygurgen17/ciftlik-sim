@@ -1,0 +1,8 @@
+[
+	{"id": "kangal", "name": "Kangal", "kind": "dog", "sprite": "res://assets/animals/kopek_kangal.png", "height": 66, "speed": 85, "home": [1060, 1420], "buyable": true},
+	{"id": "kurt", "name": "Kurt Köpeği", "kind": "dog", "sprite": "res://assets/animals/kopek_kurt.png", "height": 64, "speed": 95, "home": [700, 560], "buyable": true},
+	{"id": "tibet", "name": "Tibet Mastifi", "kind": "dog", "sprite": "res://assets/animals/kopek_tibet.png", "height": 70, "speed": 75, "home": [1700, 640], "buyable": true},
+	{"id": "tekir", "name": "Tekir", "kind": "cat", "sprite": "res://assets/animals/kedi_tekir.png", "height": 40, "speed": 70, "home": [1100, 960], "buyable": false},
+	{"id": "sari", "name": "Sarı Kedi", "kind": "cat", "sprite": "res://assets/animals/kedi_sari.png", "height": 40, "speed": 72, "home": [1520, 900], "buyable": false},
+	{"id": "siyah", "name": "Siyah Kedi", "kind": "cat", "sprite": "res://assets/animals/kedi_siyah.png", "height": 40, "speed": 68, "home": [900, 640], "buyable": false}
+]

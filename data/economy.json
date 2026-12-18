@@ -29,5 +29,6 @@
 	"start_position": [
 		1240,
 		845
-	]
+	],
+	"cat_adopt_chance_per_day": 0.5
 }

@@ -18,7 +18,11 @@ var _grass: ImageTexture
 var _dirt: ImageTexture
 var _soil: ImageTexture
 var _highlight: Node2D
+var _labels: Node2D
 var _time := 0.0
+var _rocks: Array = []
+var objects: Node2D ## Y sıralı katman: binalar, ağaçlar, hayvanlar, oyuncu
+var animals: Dictionary = {}
 
 
 func _ready() -> void:
@@ -34,6 +38,16 @@ func _ready() -> void:
 			solids.append(place_rect(p).grow(-8))
 	solids.append(POND.grow(-10))
 	_generate_decor()
+	objects = Node2D.new()
+	objects.y_sort_enabled = true
+	add_child(objects)
+	_build_objects()
+	_labels = Node2D.new()
+	_labels.z_index = 4
+	add_child(_labels)
+	_labels.draw.connect(func():
+		for id in Database.places:
+			_draw_label(Database.places[id]))
 	_highlight = Node2D.new()
 	_highlight.z_index = 5
 	add_child(_highlight)
@@ -108,6 +122,13 @@ func _generate_decor() -> void:
 		if _free_spot(p, 40):
 			_trees.append([p, rng.randf_range(26, 40)])
 			solids.append(Rect2(p - Vector2(10, 0), Vector2(20, 16)))
+	var rt := 0
+	while _rocks.size() < 9 and rt < 2000:
+		rt += 1
+		var rp := Vector2(rng.randf_range(60, map_size.x - 60), rng.randf_range(80, map_size.y - 30))
+		if _free_spot(rp, 60):
+			_rocks.append(rp)
+			solids.append(Rect2(rp.x - 35, rp.y - 22, 70, 22))
 	var cols := [Color("#ffeb3b"), Color("#f06292"), Color("#ffffff"), Color("#ba68c8")]
 	for i in 260:
 		var p := Vector2(rng.randf_range(0, map_size.x), rng.randf_range(0, map_size.y))
@@ -128,10 +149,6 @@ func _draw() -> void:
 	_draw_pond()
 	for id in Database.places:
 		_draw_place(Database.places[id])
-	for t in _trees:
-		_draw_tree(t[0], t[1])
-	for id in Database.places:
-		_draw_label(Database.places[id])
 
 
 func _draw_pond() -> void:
@@ -149,15 +166,93 @@ func _draw_pond() -> void:
 	draw_line(c + Vector2(0, 15), c + Vector2(35, 15), Color(1, 1, 1, 0.5), 3)
 
 
-func _draw_tree(p: Vector2, r: float) -> void:
-	draw_set_transform(p + Vector2(6, 10), 0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, r, Color(0, 0, 0, 0.22))
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(p.x - 6, p.y - 10, 12, 22), Color("#6d4c41"))
-	draw_circle(p + Vector2(0, -r * 0.9), r, Color("#2e7d32"))
-	draw_circle(p + Vector2(-r * 0.35, -r * 1.05), r * 0.7, Color("#388e3c"))
-	draw_circle(p + Vector2(r * 0.25, -r * 1.25), r * 0.55, Color("#43a047"))
-	draw_circle(p + Vector2(r * 0.3, -r * 1.35), r * 0.25, Color("#66bb6a"))
+static func _draw_tree_on(ci: CanvasItem, p: Vector2, r: float) -> void:
+	ci.draw_set_transform(p + Vector2(6, 10), 0, Vector2(1.0, 0.45))
+	ci.draw_circle(Vector2.ZERO, r, Color(0, 0, 0, 0.22))
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_rect(Rect2(p.x - 6, p.y - 10, 12, 22), Color("#6d4c41"))
+	ci.draw_circle(p + Vector2(0, -r * 0.9), r, Color("#2e7d32"))
+	ci.draw_circle(p + Vector2(-r * 0.35, -r * 1.05), r * 0.7, Color("#388e3c"))
+	ci.draw_circle(p + Vector2(r * 0.25, -r * 1.25), r * 0.55, Color("#43a047"))
+	ci.draw_circle(p + Vector2(r * 0.3, -r * 1.35), r * 0.25, Color("#66bb6a"))
+
+
+func _sprite_node(tex_path: String, pos: Vector2, width: float) -> Sprite2D:
+	var tex: Texture2D = load(tex_path)
+	var sp := Sprite2D.new()
+	sp.texture = tex
+	sp.centered = false
+	sp.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height())
+	sp.scale = Vector2.ONE * (width / tex.get_width())
+	sp.position = pos
+	objects.add_child(sp)
+	return sp
+
+
+func _build_objects() -> void:
+	# Görselli binalar
+	for id in Database.places:
+		var p: Dictionary = Database.places[id]
+		if p.has("sprite"):
+			var r := place_rect(p)
+			var w := r.size.x * (1.3 if p["style"] == "sign" else 1.15)
+			_sprite_node(str(p["sprite"]), Vector2(r.get_center().x, r.end.y + 8), w)
+		elif str(p.get("style", "")) in ["building", "barn"]:
+			# Görseli olmayan binalar kodla çizilir (Y sıralı)
+			var n := Node2D.new()
+			var r2 := place_rect(p)
+			n.position = Vector2(r2.position.x, r2.end.y)
+			var pd := p
+			n.draw.connect(func():
+				var rr := Rect2(Vector2(0, -r2.size.y), r2.size)
+				_draw_building_on(n, rr, Color(str(pd["color"])), Color(str(pd.get("roof", "#5d4037"))), pd["style"] == "barn"))
+			objects.add_child(n)
+		if str(p.get("style", "")) == "orchard":
+			var r3 := place_rect(p)
+			var ty := r3.position.y + 110
+			while ty < r3.end.y + 20:
+				var tx := r3.position.x + 70
+				while tx < r3.end.x - 40:
+					_sprite_node("res://assets/nature/elma_agaci.png", Vector2(tx, ty), 115)
+					solids.append(Rect2(tx - 10, ty - 14, 20, 14))
+					tx += 115
+				ty += 105
+	# Ağaçlar
+	for t in _trees:
+		var tn := Node2D.new()
+		tn.position = t[0]
+		var rad: float = t[1]
+		tn.draw.connect(func(): _draw_tree_on(tn, Vector2.ZERO, rad))
+		objects.add_child(tn)
+	# Kayalar
+	for rp in _rocks:
+		_sprite_node("res://assets/nature/kaya.png", rp, 95)
+	# Hayvanlar
+	var Animal := load("res://scenes/world/animal.gd")
+	for id in Database.pets:
+		var a: Node2D = Animal.new()
+		a.pet_id = id
+		a.data = Database.pets[id]
+		a.world = self
+		var h: Array = a.data["home"]
+		a.position = Vector2(float(h[0]), float(h[1]))
+		objects.add_child(a)
+		animals[id] = a
+	apply_cat_homes()
+	EventBus.cat_adopted.connect(func(_c, _p): apply_cat_homes())
+	EventBus.state_reset.connect(apply_cat_homes)
+
+
+func apply_cat_homes() -> void:
+	var homes: Dictionary = GameState.player.cat_homes if GameState.player else {}
+	for id in animals:
+		var a: Node2D = animals[id]
+		if homes.has(id) and Database.places.has(homes[id]):
+			var r := place_rect(Database.places[homes[id]])
+			if a.territory != r:
+				a.set_territory(r)
+		elif a.territory.has_area():
+			a.territory = Rect2()
 
 
 func _fence(r: Rect2, gap_side: String) -> void:
@@ -192,6 +287,11 @@ func _fence_segment(a: Vector2, b: Vector2, col: Color, dark: Color) -> void:
 
 func _draw_place(p: Dictionary) -> void:
 	var r := place_rect(p)
+	if p.has("sprite") or str(p.get("style", "")) in ["building", "barn"]:
+		return
+	if p.has("ground_sprite"):
+		draw_texture_rect(load(str(p["ground_sprite"])), r.grow(30), false)
+		return
 	var col := Color(str(p["color"]))
 	var roof := Color(str(p.get("roof", "#5d4037")))
 	match str(p.get("style", "")):
@@ -221,9 +321,7 @@ func _draw_place(p: Dictionary) -> void:
 			while ty < r.end.y:
 				var tx := r.position.x + 60
 				while tx < r.end.x - 30:
-					_draw_tree(Vector2(tx, ty), 30)
-					for k in 4:
-						draw_circle(Vector2(tx - 14 + k * 9, ty - 34 + (k % 2) * 12), 5, Color("#e53935"))
+					draw_circle(Vector2(tx + 10, ty + 20), 22, Color(0, 0, 0, 0.08))
 					tx += 105
 				ty += 100
 			_fence(r.grow(10), "left")
@@ -262,39 +360,50 @@ func _draw_place(p: Dictionary) -> void:
 			_draw_building(r, col, roof, false)
 
 
+func _draw_building_on(ci: CanvasItem, r: Rect2, wall: Color, roof: Color, barn: bool) -> void:
+	_ci = ci
+	_draw_building(r, wall, roof, barn)
+	_ci = null
+
+
+var _ci: CanvasItem = null
+
+
 func _draw_building(r: Rect2, wall: Color, roof: Color, barn: bool) -> void:
-	draw_rect(Rect2(r.position + Vector2(10, 12), r.size), Color(0, 0, 0, 0.25))
+	if _ci == null:
+		_ci = self
+	_ci.draw_rect(Rect2(r.position + Vector2(10, 12), r.size), Color(0, 0, 0, 0.25))
 	var roof_h := r.size.y * 0.55
 	var wall_r := Rect2(r.position.x, r.position.y + roof_h, r.size.x, r.size.y - roof_h)
-	draw_rect(wall_r, wall)
-	draw_rect(Rect2(wall_r.position.x, wall_r.end.y - 10, wall_r.size.x, 10), wall.darkened(0.2))
+	_ci.draw_rect(wall_r, wall)
+	_ci.draw_rect(Rect2(wall_r.position.x, wall_r.end.y - 10, wall_r.size.x, 10), wall.darkened(0.2))
 	var roof_r := Rect2(r.position.x - 10, r.position.y, r.size.x + 20, roof_h + 6)
-	draw_rect(roof_r, roof)
+	_ci.draw_rect(roof_r, roof)
 	var stripe := roof_r.position.y + 14
 	while stripe < roof_r.end.y:
-		draw_line(Vector2(roof_r.position.x, stripe), Vector2(roof_r.end.x, stripe), roof.darkened(0.15), 3)
+		_ci.draw_line(Vector2(roof_r.position.x, stripe), Vector2(roof_r.end.x, stripe), roof.darkened(0.15), 3)
 		stripe += 18
-	draw_rect(Rect2(roof_r.position.x, roof_r.position.y, roof_r.size.x, 10), roof.lightened(0.15))
-	draw_rect(roof_r, roof.darkened(0.35), false, 3)
+	_ci.draw_rect(Rect2(roof_r.position.x, roof_r.position.y, roof_r.size.x, 10), roof.lightened(0.15))
+	_ci.draw_rect(roof_r, roof.darkened(0.35), false, 3)
 	var dw := 50.0
 	if barn:
 		var door := Rect2(wall_r.get_center().x - 45, wall_r.end.y - 78, 90, 78)
-		draw_rect(door, Color("#5d4037"))
-		draw_line(door.position, door.end, Color.WHITE, 5)
-		draw_line(Vector2(door.end.x, door.position.y), Vector2(door.position.x, door.end.y), Color.WHITE, 5)
-		draw_rect(door, Color.WHITE, false, 5)
+		_ci.draw_rect(door, Color("#5d4037"))
+		_ci.draw_line(door.position, door.end, Color.WHITE, 5)
+		_ci.draw_line(Vector2(door.end.x, door.position.y), Vector2(door.position.x, door.end.y), Color.WHITE, 5)
+		_ci.draw_rect(door, Color.WHITE, false, 5)
 	else:
 		var door := Rect2(wall_r.get_center().x - dw / 2, wall_r.end.y - 70, dw, 70)
-		draw_rect(door, Color("#5d4037"))
-		draw_circle(door.position + Vector2(dw - 10, 38), 4, Color("#ffd54f"))
+		_ci.draw_rect(door, Color("#5d4037"))
+		_ci.draw_circle(door.position + Vector2(dw - 10, 38), 4, Color("#ffd54f"))
 		for side in [-1, 1]:
 			var wx: float = wall_r.get_center().x + side * (wall_r.size.x * 0.3) - 24
 			var win := Rect2(wx, wall_r.position.y + 14, 48, 38)
-			draw_rect(win, Color("#81d4fa"))
-			draw_line(Vector2(win.get_center().x, win.position.y), Vector2(win.get_center().x, win.end.y), Color.WHITE, 3)
-			draw_line(Vector2(win.position.x, win.get_center().y), Vector2(win.end.x, win.get_center().y), Color.WHITE, 3)
-			draw_rect(win, Color("#5d4037"), false, 3)
-	draw_rect(wall_r, wall.darkened(0.4), false, 3)
+			_ci.draw_rect(win, Color("#81d4fa"))
+			_ci.draw_line(Vector2(win.get_center().x, win.position.y), Vector2(win.get_center().x, win.end.y), Color.WHITE, 3)
+			_ci.draw_line(Vector2(win.position.x, win.get_center().y), Vector2(win.end.x, win.get_center().y), Color.WHITE, 3)
+			_ci.draw_rect(win, Color("#5d4037"), false, 3)
+	_ci.draw_rect(wall_r, wall.darkened(0.4), false, 3)
 
 
 func _draw_label(p: Dictionary) -> void:
@@ -307,8 +416,8 @@ func _draw_label(p: Dictionary) -> void:
 	if str(p.get("style", "")) in ["field", "meadow", "orchard"]:
 		pos.y = r.position.y - 58
 	var box := Rect2(pos, Vector2(w, 38))
-	draw_rect(box, Color(0, 0, 0, 0.55))
-	draw_string(font, box.position + Vector2(12, 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color.WHITE)
+	_labels.draw_rect(box, Color(0, 0, 0, 0.55))
+	_labels.draw_string(font, box.position + Vector2(12, 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color.WHITE)
 
 
 # ---------- Vurgu (aktif iş) ----------

@@ -10,7 +10,8 @@
 			520,
 			330
 		],
-		"color": "#6d4c35"
+		"color": "#6d4c35",
+		"cat_territory": true
 	},
 	{
 		"id": "market",
@@ -24,7 +25,8 @@
 			210
 		],
 		"color": "#e8d5b0",
-		"roof": "#c62828"
+		"roof": "#c62828",
+		"sprite": "res://assets/buildings/market.png"
 	},
 	{
 		"id": "pansiyon",
@@ -38,7 +40,8 @@
 			220
 		],
 		"color": "#f3e5c8",
-		"roof": "#3949ab"
+		"roof": "#3949ab",
+		"sprite": "res://assets/buildings/pansiyon.png"
 	},
 	{
 		"id": "cayir_ali",
@@ -51,7 +54,9 @@
 			540,
 			360
 		],
-		"color": "#9ccc65"
+		"color": "#9ccc65",
+		"ground_sprite": "res://assets/nature/cayir.png",
+		"cat_territory": true
 	},
 	{
 		"id": "is_panosu",
@@ -64,7 +69,8 @@
 			170,
 			90
 		],
-		"color": "#8d6e63"
+		"color": "#8d6e63",
+		"sprite": "res://assets/buildings/is_panosu.png"
 	},
 	{
 		"id": "asevi",
@@ -78,7 +84,8 @@
 			190
 		],
 		"color": "#ffe0b2",
-		"roof": "#ef6c00"
+		"roof": "#ef6c00",
+		"sprite": "res://assets/buildings/asevi.png"
 	},
 	{
 		"id": "bahce_zeynep",
@@ -91,7 +98,8 @@
 			470,
 			290
 		],
-		"color": "#6d4c35"
+		"color": "#6d4c35",
+		"cat_territory": true
 	},
 	{
 		"id": "ahir_ayse",
@@ -131,7 +139,8 @@
 			540,
 			320
 		],
-		"color": "#7cb342"
+		"color": "#7cb342",
+		"cat_territory": true
 	},
 	{
 		"id": "sera",
@@ -144,6 +153,7 @@
 			400,
 			210
 		],
-		"color": "#b2ebf2"
+		"color": "#b2ebf2",
+		"sprite": "res://assets/buildings/sera.png"
 	}
 ]

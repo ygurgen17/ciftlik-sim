@@ -14,7 +14,6 @@ var _facing := 1.0
 
 func _ready() -> void:
 	target = position
-	z_index = 10
 
 
 func move_to(p: Vector2) -> void:

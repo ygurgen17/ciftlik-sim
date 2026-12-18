@@ -93,6 +93,23 @@ func _initialize() -> void:
 	check(not VersionUtil.is_newer("v0.1.3", "0.1.3"), "sürüm karşılaştırma 2")
 	check(not VersionUtil.is_newer("v0.1.2", "0.1.3"), "sürüm karşılaştırma 3")
 
+	# Kediler
+	check(not Pets.is_buyable(db, "tekir") and Pets.is_buyable(db, "kangal"), "kedi satılmaz, köpek satılır")
+	var ps := PlayerState.new_game(db.economy)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	for i in 30:
+		Pets.daily_adoptions(ps, db, rng)
+	var homes := ps.cat_homes.values()
+	check(ps.cat_homes.size() == 3, "kediler zamanla tarla sahiplenir")
+	var uniq := {}
+	for h in homes:
+		uniq[h] = true
+		check(db.places[h].get("cat_territory", false), "sadece tarla sahiplenilir")
+	check(uniq.size() == homes.size(), "bir tarlada tek kedi")
+	var ps2 := PlayerState.from_dict(JSON.parse_string(JSON.stringify(ps.to_dict())))
+	check(ps2.cat_homes == ps.cat_homes, "kedi yuvaları kaydedilir")
+
 	db.free()
 	print("Testler: %d geçti, %d başarısız" % [passed, failures])
 	quit(1 if failures > 0 else 0)
