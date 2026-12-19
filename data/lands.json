@@ -1,0 +1,62 @@
+[
+	{
+		"id": "kucuk_bahce",
+		"name": "Küçük Bahçe",
+		"owner": "Kiralık",
+		"travel_minutes": 10,
+		"size": [
+			10,
+			10
+		],
+		"gate": [
+			9,
+			5
+		],
+		"start_area": 4,
+		"rent_daily": 60,
+		"rent_weekly": 350,
+		"roof": "#ef6c00",
+		"expansions": [
+			{
+				"area": 6,
+				"cost": 300,
+				"level": 2
+			},
+			{
+				"area": 8,
+				"cost": 900,
+				"level": 4
+			}
+		],
+		"objects": [
+			{
+				"type": "tree",
+				"at": [
+					0,
+					0
+				]
+			},
+			{
+				"type": "tree",
+				"at": [
+					0,
+					9
+				]
+			},
+			{
+				"type": "tree",
+				"at": [
+					9,
+					0
+				]
+			},
+			{
+				"type": "hay",
+				"at": [
+					9,
+					9
+				]
+			}
+		]
+	}
+]

@@ -17,6 +17,10 @@ var jobs_done_today: Array = []
 var soup_used_day: int = 0
 var pos: Vector2 = Vector2(700, 1000)
 var total_earned: int = 0
+var xp: int = 0
+var level: int = 1
+var farms: Dictionary = {} ## arazi_id -> {"rent_until", "area", "tiles"}
+var saved_at: float = 0.0 ## gerçek zaman (unix), çevrimdışı ilerleme için
 var location: String = "town" ## "town" veya çiftlik id
 var cat_homes: Dictionary = {} ## kedi_id -> sahiplendiği yer id
 
@@ -80,6 +84,10 @@ func to_dict() -> Dictionary:
 		"total_earned": total_earned,
 		"cat_homes": cat_homes.duplicate(),
 		"location": location,
+		"xp": xp,
+		"level": level,
+		"farms": farms.duplicate(true),
+		"saved_at": saved_at,
 	}
 
 
@@ -110,6 +118,23 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	s.pos = Vector2(float(p[0]), float(p[1]))
 	s.total_earned = int(d.get("total_earned", 0))
 	s.location = str(d.get("location", "town"))
+	s.xp = int(d.get("xp", 0))
+	s.level = int(d.get("level", 1))
+	s.saved_at = float(d.get("saved_at", 0.0))
+	var fs: Dictionary = d.get("farms", {})
+	for fid in fs:
+		var f: Dictionary = fs[fid]
+		var tiles: Dictionary = {}
+		var src: Dictionary = f.get("tiles", {})
+		for k in src:
+			var t: Dictionary = src[k]
+			var nt := {"s": str(t.get("s", "weeds"))}
+			if t.has("c"):
+				nt["c"] = str(t["c"])
+				nt["g"] = float(t.get("g", 0))
+				nt["w"] = bool(t.get("w", false))
+			tiles[str(k)] = nt
+		s.farms[str(fid)] = {"rent_until": int(f.get("rent_until", 0)), "area": int(f.get("area", 4)), "tiles": tiles}
 	var ch: Dictionary = d.get("cat_homes", {})
 	for k in ch:
 		s.cat_homes[str(k)] = str(ch[k])

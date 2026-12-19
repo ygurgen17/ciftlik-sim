@@ -117,7 +117,7 @@ static func travel_minutes(db, from: String, to: String) -> int:
 	var m := 0
 	for loc in [from, to]:
 		if loc != "town":
-			m += int(db.farms.get(loc, {}).get("travel_minutes", 20))
+			m += int(db.map_def(loc).get("travel_minutes", 20))
 	return m
 
 
@@ -126,13 +126,29 @@ static func travel(s: PlayerState, db, dest: String) -> Dictionary:
 		return _err("Çalışırken yolculuk yapamazsın.")
 	if dest == s.location:
 		return _err("Zaten buradasın.")
-	if dest != "town" and not db.farms.has(dest):
+	if dest != "town" and not db.farms.has(dest) and not db.lands.has(dest):
 		return _err("Böyle bir yer yok.")
+	if db.lands.has(dest) and not Farming.rent_active(s, dest):
+		return _err("Bu araziyi kullanmak için Emlakçı'dan kiralamalısın.")
 	var minutes := travel_minutes(db, s.location, dest)
 	var events := Simulation.advance(s, db, minutes, false)
 	s.location = dest
 	s.pos = Vector2(-1, -1) ## Harita giriş noktasını kullanır
 	return _ok("%s yerine vardın (%d dk yol)." % [db.location_name(dest), minutes], events)
+
+
+static func sell(s: PlayerState, db, item_id: String, qty: int = 1) -> Dictionary:
+	var item: Dictionary = db.items.get(item_id, {})
+	if item.is_empty() or not item.has("sell"):
+		return _err("Bu ürün satılmıyor.")
+	qty = mini(qty, s.item_count(item_id))
+	if qty <= 0:
+		return _err("Satacak ürünün yok.")
+	s.remove_item(item_id, qty)
+	var gain := int(item["sell"]) * qty
+	s.money += gain
+	s.total_earned += gain
+	return _ok("%d %s satıldı (+%d TL)." % [qty, item["name"], gain])
 
 
 static func soup_kitchen(s: PlayerState, db) -> Dictionary:

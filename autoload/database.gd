@@ -7,6 +7,8 @@ var jobs: Dictionary = {}
 var places: Dictionary = {}
 var pets: Dictionary = {}
 var farms: Dictionary = {}
+var lands: Dictionary = {}
+var crops: Dictionary = {}
 
 
 func _ready() -> void:
@@ -20,6 +22,8 @@ func load_all() -> void:
 	places = _index(_read("res://data/places.json"))
 	pets = _index(_read("res://data/pets.json"))
 	farms = _index(_read("res://data/farms.json"))
+	lands = _index(_read("res://data/lands.json"))
+	crops = _index(_read("res://data/crops.json"))
 
 
 func _read(path: String) -> Variant:
@@ -45,7 +49,16 @@ func _index(arr: Variant) -> Dictionary:
 func location_name(loc: String) -> String:
 	if loc == "town":
 		return "Köy Merkezi"
+	if lands.has(loc):
+		return "%s (senin)" % lands[loc]["name"]
 	return str(farms.get(loc, {}).get("name", loc))
+
+
+## Çiftlik haritası tanımı (NPC çiftliği veya arazi)
+func map_def(loc: String) -> Dictionary:
+	if lands.has(loc):
+		return lands[loc]
+	return farms.get(loc, {})
 
 
 func season_name(day: int) -> String:

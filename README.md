@@ -21,8 +21,8 @@ Her `main` push'unda GitHub Actions testleri çalıştırır, APK derler ve `v0.
 
 ## Yol haritası
 - [x] v0.1 Altyapı, köy, iş sistemi, ihtiyaçlar, market, uyku, kayıt, otomatik güncelleme
-- [ ] Arazi kiralama
-- [ ] Tarım (ekim, sulama, hasat)
+- [x] Arazi kiralama (Emlakçı, günlük/haftalık), genişletme
+- [x] Tarım: temizle → sür → ek → sula → hasat, büyüme aşamaları, çürüme, XP/seviye, ambar, satış
 - [ ] Pazar ve arz-talep
 - [ ] Hava olayları, zararlılar
 - [ ] Hayvancılık
@@ -37,6 +37,12 @@ Her `main` push'unda GitHub Actions testleri çalıştırır, APK derler ve `v0.
 - **Köy Merkezi:** market, pansiyon, aşevi, iş panosu, park. Üstten görünüm (izometriğe geçecek).
 - **Çiftlikler:** her biri ayrı, FarmVille tarzı izometrik harita (`data/farms.json`, `scenes/world/farm_map.gd`).
 - Geçiş: Harita butonu veya köydeki "Çiftlikler" tabelası. Yolculuk oyun içi zaman alır.
+
+## Tarla döngüsü (FarmVille / Hay Day / Komşu Çiftlik tarzı)
+- Kendi arazinde sağdaki araç çubuğundan alet seç; karoya dokun veya parmağını sürükle.
+- Sulanmayan ürün yarı hızda büyür; olgun ürün uzun süre toplanmazsa çürür.
+- Oyun kapalıyken ürünler büyür (en fazla 1 oyun günü), oyuncunun açlığı/enerjisi değişmez.
+- Tarla işleri enerji harcar; açlık/uyku/ekonomi sistemleri aynen devam eder.
 
 ## Tasarım kuralları
 - Kediler satın alınamaz. Bazı günler sahipsiz bir kedi kendiliğinden bir tarlayı sahiplenir (tarla başına bir kedi).

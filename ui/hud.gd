@@ -3,6 +3,14 @@ extends CanvasLayer
 
 signal action_pressed
 signal travel_requested(dest: String)
+signal tool_changed(tool: String)
+
+var level_label: Label
+var xp_bar: ProgressBar
+var toolbar: VBoxContainer
+var tool_buttons: Dictionary = {}
+var current_tool := ""
+var current_seed := "marul"
 
 const SIDE_MARGIN := 44 ## Çentik/kamera deliği için yan boşluk
 
@@ -64,6 +72,21 @@ func _build_top() -> void:
 	money_label.custom_minimum_size = Vector2(150, 0)
 	money_box.add_child(_icon_coin())
 	money_box.add_child(money_label)
+
+	var lv_box := _chip(row, Color("#1a237e"))
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 0)
+	lv_box.add_child(lv)
+	level_label = Label.new()
+	level_label.add_theme_font_size_override("font_size", 22)
+	level_label.add_theme_color_override("font_color", Color("#ffeb3b"))
+	level_label.custom_minimum_size = Vector2(110, 0)
+	lv.add_child(level_label)
+	xp_bar = ProgressBar.new()
+	xp_bar.custom_minimum_size = Vector2(110, 10)
+	xp_bar.show_percentage = false
+	xp_bar.add_theme_stylebox_override("fill", UiTheme.bar_fill(Color("#ffeb3b")))
+	lv.add_child(xp_bar)
 
 	var needs := _chip(row, Color(0.1, 0.12, 0.1, 0.85))
 	needs.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -173,6 +196,60 @@ func _build_bottom() -> void:
 	action_button.pressed.connect(func(): action_pressed.emit())
 	root.add_child(action_button)
 
+	# Çiftlik araç çubuğu (sağ, dikey)
+	toolbar = VBoxContainer.new()
+	toolbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	toolbar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	toolbar.grow_vertical = Control.GROW_DIRECTION_BOTH
+	toolbar.offset_right = -SIDE_MARGIN
+	toolbar.offset_top = -40
+	toolbar.add_theme_constant_override("separation", 8)
+	toolbar.visible = false
+	root.add_child(toolbar)
+	for t in [["walk", "Yürü", Color("#546e7a")], ["hoe", "Çapa", Color("#8d6e63")], ["seed", "Tohum", Color("#558b2f")],
+			["water", "Sula", Color("#0288d1")], ["sickle", "Hasat", Color("#f9a825")]]:
+		var b := _colored_button(t[1], func(): _select_tool(t[0]), t[2])
+		b.custom_minimum_size = Vector2(150, 62)
+		b.add_theme_font_size_override("font_size", 22)
+		toolbar.add_child(b)
+		tool_buttons[t[0]] = b
+	var ex := _colored_button("Genişlet", func(): open_realestate(), Color("#6a1b9a"))
+	ex.custom_minimum_size = Vector2(150, 52)
+	ex.add_theme_font_size_override("font_size", 20)
+	toolbar.add_child(ex)
+
+
+func set_farm_mode(on: bool) -> void:
+	toolbar.visible = on
+	_select_tool("walk")
+
+
+func _select_tool(t: String) -> void:
+	if t == "seed" and current_tool == "seed":
+		open_seeds()
+		return
+	current_tool = t
+	for k in tool_buttons:
+		var b: Button = tool_buttons[k]
+		b.modulate = Color(1, 1, 1) if k == t else Color(0.75, 0.75, 0.75)
+		b.scale = Vector2.ONE
+	if tool_buttons.has(t):
+		var sel: Button = tool_buttons[t]
+		sel.add_theme_color_override("font_color", Color("#ffeb3b"))
+		for k in tool_buttons:
+			if k != t:
+				tool_buttons[k].remove_theme_color_override("font_color")
+	_update_seed_label()
+	tool_changed.emit("" if t == "walk" else t)
+	if t == "seed" and toolbar.visible:
+		show_toast("Tohum: %s · Değiştirmek için Tohum'a tekrar bas" % Database.crops[current_seed]["name"])
+
+
+func _update_seed_label() -> void:
+	if tool_buttons.has("seed"):
+		tool_buttons["seed"].text = "Tohum\n%s" % Database.crops[current_seed]["name"]
+		tool_buttons["seed"].custom_minimum_size = Vector2(150, 76)
+
 
 func _colored_button(text: String, cb: Callable, col: Color) -> Button:
 	var b := Button.new()
@@ -259,6 +336,11 @@ func refresh() -> void:
 	if s == null or money_label == null:
 		return
 	money_label.text = "%d TL" % s.money
+	level_label.text = "Seviye %d" % s.level
+	var cur := Farming.next_level_xp(Database, s.level - 1)
+	var nxt := Farming.next_level_xp(Database, s.level)
+	xp_bar.max_value = maxi(1, nxt - cur)
+	xp_bar.value = clampi(s.xp - cur, 0, nxt - cur)
 	time_label.text = s.clock_text()
 	season_label.text = "Gün %d · %s" % [s.day, Database.season_name(s.day)]
 	hunger_bar.value = s.hunger
@@ -411,11 +493,16 @@ func open_map() -> void:
 	var s := GameState.player
 	var c := open_modal("Harita  ·  Şu an: %s" % Database.location_name(s.location), open_map)
 	var dests: Array = ["town"]
+	dests.append_array(s.farms.keys())
 	dests.append_array(Database.farms.keys())
 	for id in dests:
 		var card := _card(c)
 		var title := Database.location_name(id)
-		var info := "Pazar, iş ilanları, konaklama" if id == "town" else "Sahibi: %s" % Database.farms[id]["owner"]
+		var info := "Pazar, iş ilanları, konaklama"
+		if Database.lands.has(id):
+			info = ("Kira: Gün %d sonuna kadar" % int(s.farms[id]["rent_until"])) if Farming.rent_active(s, id) else "Kira süresi doldu, Emlakçı'dan yenile"
+		elif id != "town":
+			info = "Sahibi: %s" % Database.farms[id]["owner"]
 		var job_here: bool = s.active_job != "" and str(Database.jobs[s.active_job]["farm"]) == id
 		var cat_here := ""
 		for cat in s.cat_homes:
@@ -428,6 +515,9 @@ func open_map() -> void:
 		if id == s.location:
 			b.text = "Buradasın"
 			b.disabled = true
+		elif Database.lands.has(id) and not Farming.rent_active(s, id):
+			b.text = "Kira gerekli"
+			b.disabled = true
 		else:
 			var mins := Actions.travel_minutes(Database, s.location, id)
 			b.text = ("Git (%d dk)" % mins) + ("  ·  İŞİN BURADA" if job_here else "")
@@ -439,9 +529,99 @@ func open_map() -> void:
 		card.add_child(b)
 
 
+func open_seeds() -> void:
+	var s := GameState.player
+	var c := open_modal("Tohum Seç", open_seeds)
+	var season := Simulation.season_index(s.day, int(Database.economy.get("days_per_season", 10)))
+	for id in Database.crops:
+		var cr: Dictionary = Database.crops[id]
+		var card := _card(c)
+		var item: Dictionary = Database.items.get(id, {})
+		card.add_child(_label("%s  ·  Tohum %d TL" % [cr["name"], int(cr["seed_price"])], 25, Color.WHITE))
+		var seasons_txt := []
+		for x in cr.get("seasons", []):
+			seasons_txt.append(str(Database.economy["seasons"][int(x)]))
+		card.add_child(_label("Büyüme %s (sulanırsa)  ·  Hasat %d adet  ·  Satış %d TL  ·  +%d XP\nMevsim: %s" % [
+			_duration(int(cr["grow_minutes"])), int(cr["yield"]), int(item.get("sell", 0)), int(cr["xp"]), ", ".join(seasons_txt)], 19, Color("#c5e1a5")))
+		var why := Farming.crop_available(s, Database, id)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 56)
+		if why != "":
+			b.text = why
+			b.disabled = true
+		else:
+			b.text = "Seçili" if id == current_seed else "Seç"
+			b.pressed.connect(func():
+				current_seed = id
+				close_modal()
+				_select_tool("seed"))
+		card.add_child(b)
+
+
+func open_realestate() -> void:
+	var s := GameState.player
+	var c := open_modal("Emlakçı  ·  Kiralık Araziler", open_realestate, 1)
+	for id in Database.lands:
+		var l: Dictionary = Database.lands[id]
+		var card := _card(c)
+		var sz := int(s.farms[id]["area"]) if s.farms.has(id) else int(l["start_area"])
+		card.add_child(_label("%s  ·  Ekilebilir alan %dx%d" % [l["name"], sz, sz], 26, Color.WHITE))
+		var status := "Kiralanmadı"
+		if s.farms.has(id):
+			status = ("Senin · Kira: Gün %d sonuna kadar" % int(s.farms[id]["rent_until"])) if Farming.rent_active(s, id) else "Kira süresi doldu (ürünlerin duruyor)"
+		card.add_child(_label(status, 20, Color("#c5e1a5")))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+		var verb := "Uzat" if s.farms.has(id) else "Kirala"
+		var b1 := _button("1 gün %s (%d TL)" % [verb, int(l["rent_daily"])], func(): _do(Farming.rent(GameState.player, Database, id, false)))
+		var b2 := _button("1 hafta %s (%d TL)" % [verb, int(l["rent_weekly"])], func(): _do(Farming.rent(GameState.player, Database, id, true)))
+		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b1)
+		row.add_child(b2)
+		if s.farms.has(id):
+			var e := Farming.next_expansion(s, Database, id)
+			if e.is_empty():
+				card.add_child(_label("Arazi en büyük boyutunda.", 20, Color("#b0bec5")))
+			else:
+				var be := _button("Genişlet → %dx%d  (%d TL, Seviye %d)" % [int(e["area"]), int(e["area"]), int(e["cost"]), int(e["level"])],
+					func(): _do(Farming.expand(GameState.player, Database, id)))
+				be.add_theme_stylebox_override("normal", UiTheme.button_box(Color("#6a1b9a")))
+				be.disabled = s.level < int(e["level"]) or s.money < int(e["cost"])
+				card.add_child(be)
+	c.add_child(_label("Kira bitince çiftliğe giremezsin ama ekinlerin kaybolmaz; kirayı yenileyince devam edersin.", 20, Color("#b0bec5")))
+
+
+func open_sell() -> void:
+	var s := GameState.player
+	var c := open_modal("Ürün Sat  ·  Ambar %d/%d" % [Farming.barn_used(s, Database), Farming.barn_capacity(Database)], open_sell)
+	var any := false
+	for id in s.inventory:
+		var item: Dictionary = Database.items.get(id, {})
+		if not item.has("sell"):
+			continue
+		any = true
+		var card := _card(c)
+		var row := HBoxContainer.new()
+		card.add_child(row)
+		var n := s.item_count(id)
+		var info := _label("%s × %d\nTanesi %d TL" % [item["name"], n, int(item["sell"])], 22)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		row.add_child(_button("1 sat", func(): _do(Actions.sell(GameState.player, Database, id, 1)), Vector2(110, 64)))
+		row.add_child(_button("Hepsi (%d TL)" % (n * int(item["sell"])), func(): _do(Actions.sell(GameState.player, Database, id, GameState.player.item_count(id))), Vector2(190, 64)))
+	if not any:
+		c.add_child(_label("Satacak ürünün yok. Çiftliğinde hasat yap.", 24, Color("#cfd8dc")))
+
+
 func open_market() -> void:
 	var s := GameState.player
 	var c := open_modal("Köy Marketi  ·  Paran: %d TL" % s.money, open_market)
+	var sellb := _button("Ürün sat  (Ambar %d/%d)" % [Farming.barn_used(s, Database), Farming.barn_capacity(Database)], open_sell, Vector2(0, 70))
+	sellb.add_theme_stylebox_override("normal", UiTheme.button_box(Color("#f9a825")))
+	c.add_child(sellb)
+	c.add_child(_label("", 4))
 	for id in Database.items:
 		var item: Dictionary = Database.items[id]
 		var card := _card(c)

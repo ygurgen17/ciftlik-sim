@@ -4,15 +4,19 @@ extends RefCounted
 ## Dönen olaylar: {"type": "hour"|"day"|"work_done", ...}
 
 
-static func advance(s: PlayerState, db, minutes: int, sleeping: bool = false) -> Array:
+static func advance(s: PlayerState, db, minutes: int, sleeping: bool = false, offline: bool = false) -> Array:
 	var events: Array = []
 	for i in minutes:
-		_tick(s, db, sleeping, events)
+		_tick(s, db, sleeping, events, offline)
 	return events
 
 
-static func _tick(s: PlayerState, db, sleeping: bool, events: Array) -> void:
+static func _tick(s: PlayerState, db, sleeping: bool, events: Array, offline: bool = false) -> void:
 	var eco: Dictionary = db.economy
+	Farming.tick_minute(s, db, events)
+	if offline:
+		_advance_clock(s, db, events)
+		return
 	var hunger_rate := float(eco.get("hunger_per_hour", 3.5)) / 60.0
 	if sleeping:
 		hunger_rate *= 0.5
@@ -37,13 +41,17 @@ static func _tick(s: PlayerState, db, sleeping: bool, events: Array) -> void:
 			events.append({"type": "work_done", "job_id": job_id, "pay": pay})
 
 	s.energy = clampf(s.energy, 0.0, 100.0)
+	_advance_clock(s, db, events)
 
+
+static func _advance_clock(s: PlayerState, db, events: Array) -> void:
 	s.minute += 1
 	if s.minute >= 1440:
 		s.minute = 0
 		s.day += 1
 		s.jobs_done_today = []
 		events.append({"type": "day", "day": s.day})
+		Farming.on_new_day(s, db, events)
 	if s.minute % 60 == 0:
 		events.append({"type": "hour", "hour": s.hour()})
 

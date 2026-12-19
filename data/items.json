@@ -1,8 +1,86 @@
 [
-	{"id": "maydanoz", "name": "Maydanoz", "category": "food", "price": 6, "hunger": 5, "energy": 0},
-	{"id": "ayran", "name": "Ayran", "category": "food", "price": 8, "hunger": 6, "energy": 4},
-	{"id": "ekmek", "name": "Ekmek", "category": "food", "price": 10, "hunger": 18, "energy": 0},
-	{"id": "marul", "name": "Marul", "category": "food", "price": 12, "hunger": 12, "energy": 0},
-	{"id": "domates", "name": "Domates", "category": "food", "price": 15, "hunger": 12, "energy": 2},
-	{"id": "sandvic", "name": "Peynirli Sandviç", "category": "food", "price": 35, "hunger": 40, "energy": 5}
+	{
+		"id": "maydanoz",
+		"name": "Maydanoz",
+		"category": "food",
+		"price": 6,
+		"hunger": 5,
+		"energy": 0,
+		"sell": 3,
+		"crop": true
+	},
+	{
+		"id": "ayran",
+		"name": "Ayran",
+		"category": "food",
+		"price": 8,
+		"hunger": 6,
+		"energy": 4
+	},
+	{
+		"id": "ekmek",
+		"name": "Ekmek",
+		"category": "food",
+		"price": 10,
+		"hunger": 18,
+		"energy": 0
+	},
+	{
+		"id": "marul",
+		"name": "Marul",
+		"category": "food",
+		"price": 12,
+		"hunger": 12,
+		"energy": 0,
+		"sell": 6,
+		"crop": true
+	},
+	{
+		"id": "domates",
+		"name": "Domates",
+		"category": "food",
+		"price": 15,
+		"hunger": 12,
+		"energy": 2,
+		"sell": 9,
+		"crop": true
+	},
+	{
+		"id": "sandvic",
+		"name": "Peynirli Sandviç",
+		"category": "food",
+		"price": 35,
+		"hunger": 40,
+		"energy": 5
+	},
+	{
+		"id": "roka",
+		"name": "Roka",
+		"category": "food",
+		"price": 9,
+		"hunger": 8,
+		"energy": 0,
+		"sell": 5,
+		"crop": true
+	},
+	{
+		"id": "sogan",
+		"name": "Soğan",
+		"category": "food",
+		"price": 8,
+		"hunger": 6,
+		"energy": 0,
+		"sell": 5,
+		"crop": true
+	},
+	{
+		"id": "patates",
+		"name": "Patates",
+		"category": "food",
+		"price": 12,
+		"hunger": 14,
+		"energy": 0,
+		"sell": 7,
+		"crop": true
+	}
 ]

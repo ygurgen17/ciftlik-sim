@@ -118,6 +118,57 @@ func _initialize() -> void:
 	var ps2 := PlayerState.from_dict(JSON.parse_string(JSON.stringify(ps.to_dict())))
 	check(ps2.cat_homes == ps.cat_homes, "kedi yuvaları kaydedilir")
 
+	# Kendi çiftliği
+	var f := PlayerState.new_game(db.economy)
+	f.money = 200
+	check(not Actions.travel(f, db, "kucuk_bahce")["ok"], "kiralamadan gidilmez")
+	check(Farming.rent(f, db, "kucuk_bahce", false)["ok"] and f.money == 140, "günlük kira")
+	check(Actions.travel(f, db, "kucuk_bahce")["ok"], "kiralık araziye gidilir")
+	var t := Vector2i(1, 1)
+	check(not Farming.is_unlocked(f, "kucuk_bahce", Vector2i(6, 6)), "kilitli alan")
+	check(not Farming.act(f, db, "kucuk_bahce", t, "seed", "marul")["ok"], "otlu yere ekilmez")
+	check(Farming.act(f, db, "kucuk_bahce", t, "hoe")["ok"] and Farming.tile(f, "kucuk_bahce", t)["s"] == "grass", "temizle")
+	check(Farming.act(f, db, "kucuk_bahce", t, "hoe")["ok"] and Farming.tile(f, "kucuk_bahce", t)["s"] == "plowed", "sür")
+	check(not Farming.act(f, db, "kucuk_bahce", t, "seed", "domates")["ok"], "seviye kilidi")
+	var m1 := f.money
+	check(Farming.act(f, db, "kucuk_bahce", t, "seed", "marul")["ok"] and f.money == m1 - 5, "ek, tohum parası")
+	check(not Farming.act(f, db, "kucuk_bahce", t, "sickle")["ok"], "olmadan hasat yok")
+	check(Farming.act(f, db, "kucuk_bahce", t, "water")["ok"], "sula")
+	Simulation.advance(f, db, 240, false, true)
+	check(Farming.stage(db, Farming.tile(f, "kucuk_bahce", t)) == 3, "sulanan marul 240 dk'da olgun")
+	var r2 := Farming.act(f, db, "kucuk_bahce", t, "sickle")
+	check(r2["ok"] and f.item_count("marul") == 2, "hasat ambara gider")
+	check(f.xp >= 4, "XP kazanılır")
+	# sulanmayan yavaş büyür ve çürür
+	var t2 := Vector2i(2, 1)
+	Farming.act(f, db, "kucuk_bahce", t2, "hoe"); Farming.act(f, db, "kucuk_bahce", t2, "hoe")
+	Farming.act(f, db, "kucuk_bahce", t2, "seed", "marul")
+	Simulation.advance(f, db, 240, false, true)
+	check(Farming.stage(db, Farming.tile(f, "kucuk_bahce", t2)) == 1, "sulanmayan yavaş büyür")
+	Simulation.advance(f, db, 2000, false, true)
+	check(Farming.tile(f, "kucuk_bahce", t2)["s"] == "withered", "hasat edilmeyen çürür")
+	# satış
+	var mb := f.money
+	check(Actions.sell(f, db, "marul", 2)["ok"] and f.money == mb + 12, "ürün satışı")
+	# seviye
+	check(Farming.level_for(db, 0) == 1 and Farming.level_for(db, 25) == 2, "seviye tablosu")
+	# kira bitişi
+	f.location = "town"
+	Simulation.advance(f, db, 1440 * 2, false, true)
+	check(not Farming.rent_active(f, "kucuk_bahce"), "kira süresi biter")
+	check(not Actions.travel(f, db, "kucuk_bahce")["ok"], "süresi biten araziye gidilmez")
+	f.money = 1000
+	check(Farming.rent(f, db, "kucuk_bahce", true)["ok"] and Farming.rent_active(f, "kucuk_bahce"), "kira yenilenir")
+	check(not Farming.expand(f, db, "kucuk_bahce")["ok"], "genişletme seviye ister")
+	f.xp = 30; f.level = 2
+	check(Farming.expand(f, db, "kucuk_bahce")["ok"] and f.farms["kucuk_bahce"]["area"] == 6, "genişletme")
+	var f2 := PlayerState.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
+	check(f2.farms["kucuk_bahce"]["area"] == 6 and Farming.tile(f2, "kucuk_bahce", t2)["s"] == "withered", "çiftlik kaydedilir")
+	# çevrimdışı: ihtiyaçlar düşmez
+	var h0 := f.hunger
+	Simulation.advance(f, db, 600, false, true)
+	check(f.hunger == h0, "çevrimdışıyken açlık düşmez")
+
 	db.free()
 	print("Testler: %d geçti, %d başarısız" % [passed, failures])
 	quit(1 if failures > 0 else 0)

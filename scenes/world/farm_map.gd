@@ -4,6 +4,7 @@ extends Node2D
 ## Veri: data/farms.json. Oyuncu kiraladığı çiftlikler de aynı sahneyi kullanacak.
 
 signal tapped(world_pos: Vector2)
+signal tile_pressed(t: Vector2i)
 
 const TW := 128.0
 const TH := 64.0
@@ -25,12 +26,19 @@ var _plot_crop: Dictionary = {} ## Vector2i -> crop
 var _path: Dictionary = {}
 var _grass_a: Color
 var _highlight: Node2D
+var _tiles_layer: Node2D
+var _fx_layer: Node2D
 var _time := 0.0
+var owned := false ## Oyuncunun kendi arazisi mi
+var tool_mode := "" ## Boşsa dokunma = yürü
+var _dragging := false
+var _last_tile := Vector2i(-99, -99)
 
 
 func setup(id: String) -> void:
 	farm_id = id
-	farm = Database.farms[id]
+	farm = Database.map_def(id)
+	owned = Database.lands.has(id)
 	var sz: Array = farm.get("size", [14, 14])
 	cols = int(sz[0])
 	rows = int(sz[1])
@@ -48,6 +56,11 @@ func _ready() -> void:
 		for i in range(int(r[0]), int(r[0]) + int(r[2])):
 			for j in range(int(r[1]), int(r[1]) + int(r[3])):
 				_path[Vector2i(i, j)] = true
+	_tiles_layer = Node2D.new()
+	add_child(_tiles_layer)
+	_tiles_layer.draw.connect(_draw_owned_tiles)
+	if owned:
+		EventBus.state_changed.connect(_tiles_layer.queue_redraw)
 	objects = Node2D.new()
 	objects.y_sort_enabled = true
 	add_child(objects)
@@ -56,6 +69,9 @@ func _ready() -> void:
 	_highlight.z_index = 5
 	add_child(_highlight)
 	_highlight.draw.connect(_draw_highlight)
+	_fx_layer = Node2D.new()
+	_fx_layer.z_index = 20
+	add_child(_fx_layer)
 	_spawn_cats()
 	EventBus.cat_adopted.connect(func(_c, _p): _spawn_cats())
 
@@ -63,12 +79,32 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_highlight.queue_redraw()
+	if owned and int(_time * 4) % 2 == 0:
+		_tiles_layer.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		tapped.emit(get_global_mouse_position())
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if owned and tool_mode != "":
+				_dragging = true
+				_last_tile = Vector2i(-99, -99)
+				_emit_tile(get_global_mouse_position())
+			else:
+				tapped.emit(get_global_mouse_position())
+			get_viewport().set_input_as_handled()
+		else:
+			_dragging = false
+	elif event is InputEventMouseMotion and _dragging:
+		_emit_tile(get_global_mouse_position())
 		get_viewport().set_input_as_handled()
+
+
+func _emit_tile(p: Vector2) -> void:
+	var t := to_tile(p)
+	if t != _last_tile and in_grid(t):
+		_last_tile = t
+		tile_pressed.emit(t)
 
 
 # ---------- Koordinatlar ----------
@@ -110,6 +146,9 @@ func spawn_position() -> Vector2:
 
 
 func work_rect() -> Rect2i:
+	if owned:
+		var a := int(GameState.player.farms.get(farm_id, {}).get("area", 4))
+		return Rect2i(1, 1, a, a)
 	var w: Array = farm.get("work_area", [1, 1, 4, 4])
 	return Rect2i(int(w[0]), int(w[1]), int(w[2]), int(w[3]))
 
@@ -119,7 +158,7 @@ func place_at(p: Vector2) -> Dictionary:
 	var t := to_tile(p)
 	if Vector2(t - gate_tile()).length() <= 1.6:
 		return {"id": "exit", "type": "exit", "name": "Köye dön"}
-	if work_rect().grow(1).has_point(t):
+	if not owned and work_rect().grow(1).has_point(t):
 		return {"id": farm_id, "type": "workplace", "name": farm["name"]}
 	return {}
 
@@ -241,6 +280,150 @@ func _box_node(i: int, j: int, w: int, d: int, h: float, wall: Color, roof: Colo
 		node.draw_line(r1, r2, roof.lightened(0.2), 4)
 		node.draw_polyline(PackedVector2Array([W + up + Vector2(-6, 4), So + up + Vector2(0, 6), r2, r1, W + up + Vector2(-6, 4)]), roof.darkened(0.4), 2))
 	objects.add_child(node)
+
+
+# ---------- Kendi arazin: karolar ve efektler ----------
+
+func _draw_owned_tiles() -> void:
+	if not owned or not GameState.player.farms.has(farm_id):
+		return
+	var ci := _tiles_layer
+	for i in cols:
+		for j in rows:
+			var t := Vector2i(i, j)
+			if not Farming.is_unlocked(GameState.player, farm_id, t):
+				if t.x > 0 and t.y > 0 and t.x < cols - 1 and t.y < rows - 1:
+					ci.draw_colored_polygon(_diamond(t, 1), Color(0.2, 0.3, 0.1, 0.45))
+					var c := tile_center(t)
+					ci.draw_line(c + Vector2(-18, -6), c + Vector2(-6, 6), Color(0.1, 0.15, 0.05, 0.4), 3)
+					ci.draw_line(c + Vector2(6, -6), c + Vector2(18, 6), Color(0.1, 0.15, 0.05, 0.4), 3)
+				continue
+			draw_tile_state(ci, t, Farming.tile(GameState.player, farm_id, t))
+	# açık alan çerçevesi
+	var wr := work_rect()
+	ci.draw_polyline(PackedVector2Array([corner(wr.position.x, wr.position.y), corner(wr.end.x, wr.position.y),
+		corner(wr.end.x, wr.end.y), corner(wr.position.x, wr.end.y), corner(wr.position.x, wr.position.y)]), Color(1, 1, 1, 0.35), 3)
+
+
+func draw_tile_state(ci: CanvasItem, t: Vector2i, tl: Dictionary) -> void:
+	var c := tile_center(t)
+	var st := str(tl.get("s", "weeds"))
+	match st:
+		"weeds":
+			ci.draw_colored_polygon(_diamond(t, 1), Color("#6c9c35"))
+			for k in 4:
+				var p := c + Vector2(-26 + k * 17, ((k * 7 + t.x + t.y) % 3) * 6 - 8)
+				ci.draw_line(p + Vector2(0, 6), p + Vector2(-6, -12), Color("#3f6b1e"), 3)
+				ci.draw_line(p + Vector2(0, 6), p + Vector2(5, -14), Color("#4f8126"), 3)
+			ci.draw_circle(c + Vector2(14, 10), 5, Color("#9e9e9e"))
+		"grass":
+			ci.draw_colored_polygon(_diamond(t, 2), Color("#8fd056"))
+		"plowed", "planted", "withered":
+			var wet := st == "planted" and bool(tl.get("w", false))
+			ci.draw_colored_polygon(_diamond(t, 3), Color("#4e3423") if wet else Color("#7a5236"))
+			var iv := Vector2(TW / 2.0, TH / 2.0)
+			var jv := Vector2(-TW / 2.0, TH / 2.0)
+			for k in [-0.25, 0.0, 0.25]:
+				var a: Vector2 = c + jv * k
+				ci.draw_line(a - iv * 0.3, a + iv * 0.3, Color("#3b281a") if wet else Color("#5d3f2c"), 3)
+			if st == "withered":
+				for off in [Vector2(-18, -2), Vector2(18, -2), Vector2(0, 8)]:
+					ci.draw_line(c + off + Vector2(0, 6), c + off + Vector2(-8, -6), Color("#6d4c41"), 3)
+					ci.draw_line(c + off + Vector2(0, 6), c + off + Vector2(7, -4), Color("#8d6e63"), 3)
+			elif st == "planted":
+				_draw_crop(ci, c, str(tl["c"]), Farming.stage(Database, tl))
+
+
+func _draw_crop(ci: CanvasItem, c: Vector2, crop: String, stage: int) -> void:
+	var spots := [Vector2(-20, -2), Vector2(20, -2), Vector2(0, 9)]
+	if stage == 0:
+		for off in spots:
+			ci.draw_circle(c + off, 3, Color("#d7ccc8"))
+		return
+	if stage == 1:
+		for off in spots:
+			ci.draw_line(c + off + Vector2(0, 3), c + off + Vector2(-4, -7), Color("#7cb342"), 3)
+			ci.draw_line(c + off + Vector2(0, 3), c + off + Vector2(4, -7), Color("#9ccc65"), 3)
+		return
+	var ripe := stage == 3
+	var sc := 1.0 if ripe else 0.7
+	for off in spots:
+		var p: Vector2 = c + off
+		match crop:
+			"marul":
+				ci.draw_circle(p + Vector2(0, -4), 12 * sc, Color("#7cb342"))
+				ci.draw_circle(p + Vector2(0, -6), 8 * sc, Color("#c5e1a5") if ripe else Color("#9ccc65"))
+			"maydanoz":
+				for k in 4:
+					ci.draw_circle(p + Vector2(-7 + k * 5, -8 - (k % 2) * 5) * Vector2(1, sc), 5 * sc, Color("#2e7d32"))
+			"roka":
+				for k in 3:
+					ci.draw_line(p + Vector2(0, 4), p + Vector2(-10 + k * 10, -14) * sc, Color("#558b2f"), 5)
+			"sogan":
+				for k in 3:
+					ci.draw_line(p + Vector2(-4 + k * 4, 2), p + Vector2(-6 + k * 6, -22 * sc), Color("#689f38"), 3)
+				if ripe:
+					ci.draw_circle(p + Vector2(0, 4), 7, Color("#efebe9"))
+			"domates":
+				ci.draw_line(p + Vector2(0, 6), p + Vector2(0, -22 * sc), Color("#6d4c41"), 3)
+				ci.draw_circle(p + Vector2(0, -10 * sc), 12 * sc, Color("#43a047"))
+				if ripe:
+					ci.draw_circle(p + Vector2(-5, -8), 5, Color("#e53935"))
+					ci.draw_circle(p + Vector2(6, -13), 5, Color("#e53935"))
+			"patates":
+				ci.draw_circle(p + Vector2(0, -6), 12 * sc, Color("#558b2f"))
+				if ripe:
+					ci.draw_circle(p + Vector2(-4, -12), 3, Color("#f3e5f5"))
+					ci.draw_circle(p + Vector2(5, -9), 3, Color("#ce93d8"))
+			_:
+				ci.draw_circle(p + Vector2(0, -6), 10 * sc, Color("#66bb6a"))
+	if ripe:
+		var a := 0.5 + 0.5 * sin(_time * 5.0 + c.x)
+		ci.draw_circle(c + Vector2(26, -26), 4, Color(1, 1, 0.6, a))
+
+
+## Görsel efekt: parçacık + uçan yazı
+func fx(t: Vector2i, kind: String, text: String = "", col: Color = Color.WHITE) -> void:
+	var c := tile_center(t)
+	if kind != "":
+		var p := CPUParticles2D.new()
+		p.position = c
+		p.one_shot = true
+		p.emitting = true
+		p.amount = 14
+		p.lifetime = 0.6
+		p.explosiveness = 0.9
+		p.direction = Vector2(0, -1)
+		p.spread = 70
+		p.initial_velocity_min = 80
+		p.initial_velocity_max = 170
+		p.gravity = Vector2(0, 380)
+		p.scale_amount_min = 3
+		p.scale_amount_max = 6
+		p.color = {"dirt": Color("#8d6e63"), "water": Color("#4fc3f7"), "harvest": Color("#ffd54f")}.get(kind, Color.WHITE)
+		_fx_layer.add_child(p)
+		get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	if text != "":
+		var l := Label.new()
+		l.text = text
+		l.add_theme_font_size_override("font_size", 30)
+		l.add_theme_color_override("font_color", col)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override("outline_size", 8)
+		l.position = c + Vector2(-60, -60)
+		l.size = Vector2(120, 40)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_fx_layer.add_child(l)
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(l, "position:y", l.position.y - 70, 1.0).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.4)
+		tw.chain().tween_callback(l.queue_free)
+	_tiles_layer.queue_redraw()
+
+
+func center_position() -> Vector2:
+	return corner(cols / 2.0, rows / 2.0)
 
 
 func _spawn_cats() -> void:

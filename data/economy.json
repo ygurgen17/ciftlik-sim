@@ -30,5 +30,26 @@
 		935,
 		660
 	],
-	"cat_adopt_chance_per_day": 0.5
+	"cat_adopt_chance_per_day": 0.5,
+	"barn_capacity": 60,
+	"offline_max_minutes": 1440,
+	"unwatered_growth": 0.5,
+	"rot_minutes": 720,
+	"energy_clear": 1,
+	"energy_plow": 0.4,
+	"energy_plant": 0.2,
+	"energy_water": 0.2,
+	"energy_harvest": 0.2,
+	"level_xp": [
+		0,
+		25,
+		70,
+		140,
+		240,
+		380,
+		560,
+		800,
+		1100,
+		1500
+	]
 }

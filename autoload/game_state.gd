@@ -51,6 +51,7 @@ func _cat_adoptions() -> void:
 
 func _handle_events(events: Array) -> void:
 	var save := false
+	var withered := 0
 	for e in events:
 		match e["type"]:
 			"work_done":
@@ -65,5 +66,32 @@ func _handle_events(events: Array) -> void:
 				save = true
 			"hour":
 				save = true
+			"level_up":
+				EventBus.notify.emit("Tebrikler! Seviye %d oldun. Yeni tohumlar açıldı." % e["level"], true)
+				EventBus.level_up.emit(e["level"])
+				save = true
+			"withered":
+				withered += 1
+			"rent_expired":
+				EventBus.notify.emit("%s kirası doldu. Emlakçı'dan yenile." % Database.location_name(e["farm"]), false)
+			"rent_last_day":
+				EventBus.notify.emit("%s kirasının son günü!" % Database.location_name(e["farm"]), false)
+	if withered > 0:
+		EventBus.notify.emit("%d karoda ürün çürüdü. Zamanında hasat et!" % withered, false)
 	if save:
 		SaveManager.save_game()
+
+
+## Oyun kapalıyken geçen süre: ürünler büyür, oyuncunun ihtiyaçları değişmez
+func apply_offline() -> void:
+	if player == null or player.saved_at <= 0.0:
+		return
+	var elapsed := Time.get_unix_time_from_system() - player.saved_at
+	var spm := float(Database.economy.get("real_seconds_per_game_minute", 0.5))
+	var minutes := mini(int(elapsed / spm), int(Database.economy.get("offline_max_minutes", 1440)))
+	if minutes < 10:
+		return
+	var events := Simulation.advance(player, Database, minutes, false, true)
+	_handle_events(events)
+	EventBus.notify.emit("Sen yokken %d sa %d dk geçti, ürünlerin büyüdü." % [floori(minutes / 60.0), minutes % 60], true)
+	EventBus.state_changed.emit()

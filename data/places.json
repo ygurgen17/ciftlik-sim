@@ -83,5 +83,19 @@
 			60
 		],
 		"color": "#8d6e63"
+	},
+	{
+		"id": "emlakci",
+		"name": "Emlakçı",
+		"type": "realestate",
+		"style": "building",
+		"rect": [
+			1260,
+			640,
+			240,
+			170
+		],
+		"color": "#d7ccc8",
+		"roof": "#00695c"
 	}
 ]
